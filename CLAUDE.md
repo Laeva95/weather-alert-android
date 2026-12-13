@@ -1,0 +1,80 @@
+# 날씨 알림 안드로이드 앱 (weather-alert/android)
+
+`../server`(Spring Boot)의 REST API를 쓰는 안드로이드 앱입니다. **학습용 프로젝트**입니다.
+단계별 계획, 화면 목록, 진행 상황은 `docs/PLAN.md`에 있습니다.
+
+## 1. 작업 규칙 (Claude Code가 반드시 지킬 것)
+
+- **모든 설명은 한국어로** 한다. 코드 주석과 화면 문구도 한국어로 쓴다.
+- **단계 단위로 작업한다.** `docs/PLAN.md`의 현재 단계만 진행하고, 다음 단계는 사용자가 요청할 때 시작한다.
+- 단계를 시작할 때 무엇을 어떤 파일에 만들지 짧게 보여 준 뒤 구현한다.
+- 단계가 끝나면 다음 세 가지를 알려 준다.
+  1. **요약**: 무엇을 만들었고, 왜 그렇게 설계했는지, 새로 나온 개념
+  2. **확인 방법**: 사용자가 직접 실행하고 눌러 볼 순서와 기대 결과
+  3. **Notion에 붙여넣을 정리**: 마크다운 코드 블록 하나로
+- 끝내기 전에 `.\gradlew.bat testDebugUnitTest assembleDebug`를 통과시키고, `docs/PLAN.md`의 진행 상황을 고친다.
+- **커밋은 하되 push는 하지 않는다.** push는 사용자가 직접 한다.
+- 커밋 메시지는 한국어, `feat: ...`, `fix: ...`, `test: ...`, `docs: ...`, `chore: ...` 형식.
+- **`../server`의 코드는 수정하지 않는다.** 서버 변경이 필요하면 `docs/PLAN.md`의 "서버에 요청할 것"에 적고 사용자에게 알린다.
+- 비밀번호, 토큰, 서명 키는 코드, 로그, 커밋에 넣지 않는다.
+- 라이브러리를 추가할 때는 이유를 한 줄로 설명하고, 버전은 `gradle/libs.versions.toml`에서 관리한다.
+- FCM 푸시는 사용자가 요청하기 전까지 만들지 않는다.
+
+## 2. 기술 스택
+
+| 구분 | 선택 |
+|---|---|
+| 언어 | Java 17 문법 (Kotlin 사용 안 함. 빌드 스크립트만 Kotlin DSL) |
+| SDK | minSdk 26, targetSdk/compileSdk 37 |
+| 화면 | XML + ViewBinding, Material 3, 단일 Activity + Fragment + Navigation |
+| 구조 | MVVM: ViewModel + LiveData, Repository |
+| 네트워크 | Retrofit + OkHttp + Gson |
+| 날짜 | `java.time` (minSdk 26이라 그대로 사용 가능) |
+| 테스트 | JUnit 4, MockWebServer |
+
+## 3. 서버 주소
+
+| 빌드 | 주소 | http |
+|---|---|---|
+| debug | `http://10.0.2.2:8080` (에뮬레이터에서 본 내 PC) | `10.0.2.2`만 허용 |
+| release | `https://myweather-test.duckdns.org` | 전부 차단 |
+
+- 주소는 `app/build.gradle.kts`의 `BuildConfig.BASE_URL` 한 곳에만 둔다. Retrofit 규칙에 따라 `/`로 끝난다.
+- **Android 17 이상 에뮬레이터**에서는 `10.0.2.2` 연결에 "로컬 네트워크" 권한이 필요하다. 권한은 debug에만 선언하고 앱 시작 때 요청한다. 거부하면 오류 메시지 없이 **연결 시간 초과**가 나므로, 서버가 켜져 있는데 시간 초과면 이 권한부터 확인한다.
+- http 허용은 `app/src/debug/res/xml/network_security_config.xml`에만 둔다. `src/main`의 같은 이름 파일은 차단 상태를 유지한다.
+
+## 4. 구조 원칙
+
+```
+io.github.laeva95.weatheralert
+├── data
+│   ├── remote        # Retrofit API 인터페이스, 요청/응답 DTO
+│   ├── auth          # 토큰 저장, 헤더 추가(Interceptor), 재발급(Authenticator)
+│   ├── error         # ProblemDetail → 사용자 메시지
+│   └── repository    # 화면이 쓰는 데이터 창구
+└── ui
+    ├── auth          # 로그인, 회원가입
+    ├── weather       # 날씨
+    ├── subscription  # 내 알림 목록, 등록/수정
+    └── history       # 발송 이력
+```
+
+1. 방향은 **Fragment → ViewModel → Repository → Retrofit API** 한 방향이다. Fragment가 API를 직접 부르지 않는다.
+2. ViewModel은 `View`, `Fragment`, `Activity`를 참조하지 않는다. 화면 상태는 LiveData로 내보낸다.
+3. 성공/실패/로딩은 공통 결과 타입으로 전달한다.
+
+## 5. 인증 규칙
+
+- API 명세는 `../server/docs/api-for-android.md`를 기준으로 한다.
+- Refresh Token은 **한 번 쓰면 바뀐다**. 재발급은 잠금을 걸어 동시에 한 번만 하고, 응답의 새 토큰 두 개를 모두 저장한다.
+- 재발급이 401이면 토큰을 지우고 로그인 화면으로 보낸다. 네트워크 오류, 429, 5xx는 **로그아웃시키지 않는다**.
+- 재발급 요청은 재발급용 Authenticator가 없는 별도 OkHttpClient로 보낸다 (무한 반복 방지).
+- 토큰은 Android Keystore 키로 암호화해서 저장하고, 백업 대상에서 제외한다.
+- 토큰과 비밀번호는 로그에 남기지 않는다.
+
+## 6. 오류 처리 규칙
+
+- `detail` 문장이 아니라 **`code`로 분기**한다. 모르는 code는 `detail`을 보여 주고, 그것도 없으면 기본 문구를 쓴다.
+- `INVALID_INPUT`의 `errors`는 해당 입력칸 아래에 표시한다.
+- 429는 `Retry-After` 헤더의 초를 안내한다.
+- 오류 로그에는 응답의 `X-Request-Id`를 남긴다.

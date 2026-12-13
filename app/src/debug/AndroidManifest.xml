@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    debug 전용: Android 17(targetSdk 37)부터 로컬 네트워크 주소에 연결하려면 이 권한이 필요하다.
+    에뮬레이터의 10.0.2.2도 해당되며, 권한이 없으면 오류가 아니라 "연결 시간 초과"로 나타난다.
+    release는 인터넷의 공개 주소를 쓰므로 필요 없다.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+</manifest>
