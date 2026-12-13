@@ -18,6 +18,7 @@ import static org.junit.Assert.assertNull;
 
 import android.Manifest;
 import android.app.Instrumentation;
+import android.content.Intent;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
@@ -191,6 +192,39 @@ public class ScreenSwitchTest {
 
         assertLoginScreen();
         assertNull(session.getTokens());
+    }
+
+    /** 알림을 누르면 날씨 탭으로 가고, 보던 화면은 그 탭에 그대로 남는다. */
+    @Test
+    public void notificationOpensWeatherAndKeepsPreviousTab() {
+        logIn();
+        scenario = ActivityScenario.launch(MainActivity.class);
+        onView(withId(R.id.subscriptionsFragment)).perform(click());
+        onView(withId(R.id.add)).perform(click());
+
+        scenario.onActivity(activity -> instrumentation.callActivityOnNewIntent(activity, notificationIntent()));
+        assertWeatherTab();
+
+        onView(withId(R.id.subscriptionsFragment)).perform(click());
+        onView(withText(R.string.title_subscription_new)).check(matches(isDisplayed()));
+
+        pressBack();
+        onView(withId(R.id.weatherFragment)).perform(click());
+        assertWeatherTab();
+    }
+
+    @Test
+    public void notificationWhileLoggedOutShowsLoginFirst() {
+        scenario = ActivityScenario.launch(notificationIntent());
+        assertLoginScreen();
+        logIn();
+        assertWeatherTab();
+    }
+
+    private Intent notificationIntent() {
+        return new Intent(instrumentation.getTargetContext(), MainActivity.class)
+                .putExtra("regionId", "1")
+                .putExtra("forecastDate", "2026-12-15");
     }
 
     private void logIn() {

@@ -1,6 +1,7 @@
 package io.github.laeva95.weatheralert.ui.weather;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
@@ -217,6 +218,104 @@ public class WeatherViewModelTest {
 
         assertEquals(List.of(), viewModel.getDates().getValue().data);
         assertEquals(0, api.dateCalls.size());
+    }
+
+    @Test
+    public void 알림을_누르면_그_지역과_날짜를_열고_평소_지역은_바꾸지_않는다() {
+        settings.regionId = JONGNO.id;
+        WeatherViewModel viewModel = loaded(TODAY, TOMORROW);
+        WeatherTarget target = new WeatherTarget(BUSAN.id, TOMORROW);
+
+        viewModel.open(target);
+        viewModel.open(target); // 화면이 회전하면 같은 값이 다시 온다
+        assertEquals(2, api.dateCalls.size());
+        assertNull(viewModel.getOpenedTarget().getValue());
+        last(api.dateCalls).succeed(List.of(TODAY, TOMORROW));
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+        assertEquals(TOMORROW, viewModel.getSelectedDate().getValue());
+        assertSame(target, viewModel.getOpenedTarget().getValue());
+        assertEquals(Long.valueOf(JONGNO.id), settings.regionId);
+    }
+
+    @Test
+    public void 알림으로_앱을_켜면_처음부터_그_지역만_불러온다() {
+        WeatherViewModel viewModel = create();
+        viewModel.open(new WeatherTarget(BUSAN.id, TOMORROW));
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        last(api.dateCalls).succeed(List.of(TODAY, TOMORROW));
+
+        assertEquals(1, api.dateCalls.size());
+        assertEquals(BUSAN.id, api.dateCalls.get(0).id);
+        assertEquals(TOMORROW, viewModel.getSelectedDate().getValue());
+        assertNull(settings.regionId);
+    }
+
+    @Test
+    public void 보던_지역의_알림이면_날짜만_바꾼다() {
+        WeatherViewModel viewModel = loaded(TODAY, TOMORROW);
+        viewModel.open(new WeatherTarget(JONGNO.id, TOMORROW));
+
+        assertEquals(TOMORROW, viewModel.getSelectedDate().getValue());
+        assertEquals(1, api.dateCalls.size());
+    }
+
+    @Test
+    public void 지난_날짜의_알림이면_그_지역의_첫_날짜를_보여_준다() {
+        WeatherViewModel viewModel = loaded(TODAY, TOMORROW);
+        viewModel.selectDate(TOMORROW);
+        viewModel.open(new WeatherTarget(BUSAN.id, TODAY.minusDays(3)));
+        last(api.dateCalls).succeed(List.of(TODAY, TOMORROW));
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+        assertEquals(TODAY, viewModel.getSelectedDate().getValue());
+    }
+
+    @Test
+    public void 없어진_지역의_알림이면_평소처럼_보여_준다() {
+        settings.regionId = BUSAN.id;
+        WeatherViewModel viewModel = create();
+        viewModel.open(new WeatherTarget(999, TOMORROW));
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+        assertEquals(1, api.dateCalls.size());
+    }
+
+    @Test
+    public void 알림을_열다_실패해도_다시_시도하면_이어서_연다() {
+        WeatherViewModel viewModel = loaded(TODAY, TOMORROW);
+        viewModel.open(new WeatherTarget(BUSAN.id, TOMORROW));
+        last(api.dateCalls).failToConnect();
+        assertNull(viewModel.getOpenedTarget().getValue());
+
+        viewModel.retry();
+        last(api.dateCalls).succeed(List.of(TODAY, TOMORROW));
+        assertEquals(TOMORROW, viewModel.getSelectedDate().getValue());
+    }
+
+    @Test
+    public void 알림을_여는_중에_다른_지역을_고르면_고른_지역을_보여_준다() {
+        WeatherViewModel viewModel = loaded(TODAY, TOMORROW);
+        viewModel.open(new WeatherTarget(BUSAN.id, TOMORROW));
+        viewModel.selectRegion(JONGNO);
+        last(api.dateCalls).succeed(List.of(TODAY, TOMORROW));
+
+        assertSame(JONGNO, viewModel.getSelectedRegion().getValue());
+        assertEquals(TODAY, viewModel.getSelectedDate().getValue());
+        assertEquals(Long.valueOf(JONGNO.id), settings.regionId);
+    }
+
+    @Test
+    public void 알림의_값이_없거나_잘못되면_무시한다() {
+        assertNull(WeatherTarget.parse(null, null));
+        assertNull(WeatherTarget.parse("1", null));
+        assertNull(WeatherTarget.parse("종로", "2026-12-15"));
+        assertNull(WeatherTarget.parse("1", "내일"));
+
+        WeatherTarget target = WeatherTarget.parse("1", "2026-12-15");
+        assertEquals(1, target.regionId);
+        assertEquals(LocalDate.of(2026, 12, 15), target.date);
     }
 
     private WeatherViewModel create() {

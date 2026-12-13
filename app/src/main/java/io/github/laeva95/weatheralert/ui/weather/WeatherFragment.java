@@ -10,6 +10,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
 
+import io.github.laeva95.weatheralert.MainActivity;
+import io.github.laeva95.weatheralert.MainViewModel;
 import io.github.laeva95.weatheralert.R;
 import io.github.laeva95.weatheralert.data.Resource;
 import io.github.laeva95.weatheralert.data.remote.dto.RegionResponse;
@@ -47,6 +49,7 @@ public class WeatherFragment extends Fragment {
         viewModel = viewModelOf(this);
         setUpRegion();
         setUpDates();
+        setUpNotification();
     }
 
     @Override
@@ -95,6 +98,18 @@ public class WeatherFragment extends Fragment {
         });
         binding.previousDate.setOnClickListener(v -> viewModel.moveDate(-1));
         binding.nextDate.setOnClickListener(v -> viewModel.moveDate(1));
+    }
+
+    /** 알림을 눌러 들어왔으면 그 지역과 날짜를 연다. */
+    private void setUpNotification() {
+        MainViewModel main = MainActivity.viewModelOf(requireActivity());
+        main.getWeatherTarget().observe(getViewLifecycleOwner(), target -> {
+            if (target != null) {
+                viewModel.open(target);
+            }
+        });
+        // 날짜까지 받아야 다 연 것이다. 그 전에 로그인이 풀리면 값이 남아 있어 다시 로그인한 뒤에 열린다.
+        viewModel.getOpenedTarget().observe(getViewLifecycleOwner(), main::onWeatherShown);
     }
 
     private void showDate(@Nullable LocalDate date, List<LocalDate> dates, boolean animate) {

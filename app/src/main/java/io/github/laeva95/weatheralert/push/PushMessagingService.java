@@ -33,6 +33,6 @@ public class PushMessagingService extends FirebaseMessagingService {
             return;
         }
         String id = message.getMessageId() != null ? message.getMessageId() : UUID.randomUUID().toString();
-        PushNotifications.show(this, id, notification.getTitle(), notification.getBody());
+        PushNotifications.show(this, id, notification.getTitle(), notification.getBody(), message.getData());
     }
 }

@@ -1,6 +1,7 @@
 package io.github.laeva95.weatheralert;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,11 +11,13 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.IdRes;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.FragmentActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavGraph;
@@ -26,6 +29,7 @@ import androidx.navigation.ui.NavigationUI;
 import io.github.laeva95.weatheralert.data.auth.SessionState;
 import io.github.laeva95.weatheralert.databinding.ActivityMainBinding;
 import io.github.laeva95.weatheralert.ui.ViewModels;
+import io.github.laeva95.weatheralert.ui.weather.WeatherTarget;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +55,13 @@ public class MainActivity extends AppCompatActivity {
     @IdRes
     private int currentGraph;
 
+    /** 화면들도 같은 ViewModel을 쓰도록 만드는 방법을 한 곳에 둔다. */
+    @NonNull
+    public static MainViewModel viewModelOf(@NonNull FragmentActivity activity) {
+        return ViewModels.get(activity, activity, MainViewModel.class,
+                container -> new MainViewModel(container.authRepository, container.deviceRepository));
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -59,8 +70,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         applyInsets();
 
-        viewModel = ViewModels.get(this, this, MainViewModel.class,
-                container -> new MainViewModel(container.authRepository, container.deviceRepository));
+        viewModel = viewModelOf(this);
         NavHostFragment navHost = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.navHost);
         navController = navHost.getNavController();
 
@@ -71,6 +81,36 @@ public class MainActivity extends AppCompatActivity {
             showScreensFor(state);
             requestPermissionsFor(state);
         });
+
+        // 화면이 다시 만들어졌거나 최근 앱 목록에서 열었을 때는, 예전에 누른 알림이 Intent에 남아 있어도 무시한다.
+        boolean fromHistory = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (savedInstanceState == null && !fromHistory) {
+            openNotification(getIntent());
+        }
+        viewModel.getWeatherTarget().observe(this, target -> {
+            if (target != null && currentGraph == R.id.graph_main && viewModel.takeWeatherTabTurn()) {
+                showWeatherTab();
+            }
+        });
+    }
+
+    /** 앱이 켜져 있을 때 알림을 누르면 새로 만들어지지 않고 여기로 온다 (singleTop). */
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        openNotification(intent);
+    }
+
+    private void openNotification(Intent intent) {
+        WeatherTarget target = WeatherTarget.from(intent);
+        if (target != null) {
+            viewModel.openWeather(target);
+        }
+    }
+
+    /** 보던 탭을 저장해 두고 날씨 탭으로 간다. 입력하던 화면은 그 탭을 다시 누르면 그대로 나온다. */
+    private void showWeatherTab() {
+        navController.popBackStack(R.id.weatherFragment, false, true);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package io.github.laeva95.weatheralert.ui.weather;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -36,6 +37,11 @@ public class WeatherViewModel extends ViewModel {
     private final MutableLiveData<LocalDate> selectedDate = new MutableLiveData<>();
     private final Map<LocalDate, MutableLiveData<Resource<ForecastResponse>>> forecasts = new HashMap<>();
 
+    private final MutableLiveData<WeatherTarget> openedTarget = new MutableLiveData<>();
+
+    /** 알림을 눌러 열어야 하는 지역과 날짜. 열었거나 사용자가 다른 지역을 고르면 null */
+    @Nullable
+    private WeatherTarget target;
     /** 새로 불러올 때마다 커진다. 지역을 빠르게 바꿨을 때 늦게 도착한 이전 지역의 응답을 버리는 데 쓴다. */
     private int loadId;
     private LocalDateTime loadedAt;
@@ -83,14 +89,36 @@ public class WeatherViewModel extends ViewModel {
         return forecast;
     }
 
+    /** 사용자가 고른 지역. 다음에 앱을 열 때도 이 지역을 보여 준다. */
     public void selectRegion(@NonNull RegionResponse region) {
-        RegionResponse current = selectedRegion.getValue();
-        if (current != null && current.id == region.id) {
+        finishTarget();
+        repository.saveLastRegionId(region.id);
+        if (!isSelected(region)) {
+            showRegion(region);
+        }
+    }
+
+    /**
+     * 알림이 알려 준 지역과 날짜를 연다. 평소 보던 지역은 바꾸지 않는다 (저장하지 않음).
+     * 같은 알림으로 여러 번 불려도 한 번만 연다.
+     */
+    public void open(@NonNull WeatherTarget newTarget) {
+        if (newTarget == target) {
             return;
         }
-        selectedRegion.setValue(region);
-        repository.saveLastRegionId(region.id);
-        loadDates();
+        target = newTarget;
+        if (regions.getValue() != null) {
+            showTarget();
+        } else if (dates.getValue().status == Resource.Status.ERROR) {
+            loadRegions();
+        }
+        // 지역 목록을 불러오는 중이면 다 온 뒤에 연다
+    }
+
+    /** 마지막으로 연 알림. 화면에 보여 줄 준비가 끝났다는 뜻이다. */
+    @NonNull
+    public LiveData<WeatherTarget> getOpenedTarget() {
+        return openedTarget;
     }
 
     public void selectDate(@NonNull LocalDate date) {
@@ -151,20 +179,64 @@ public class WeatherViewModel extends ViewModel {
             regions.setValue(result.data);
             if (result.data.isEmpty()) {
                 dates.setValue(Resource.success(List.of()));
+            } else if (target != null) {
+                showTarget();
             } else {
                 selectRegion(findLastRegion(result.data));
             }
         });
     }
 
+    private void showTarget() {
+        RegionResponse region = findRegion(regions.getValue(), target.regionId);
+        if (region == null) {
+            // 서버에서 없어진 지역이면 알림은 잊고 평소처럼 보여 준다
+            finishTarget();
+            if (selectedRegion.getValue() == null && !regions.getValue().isEmpty()) {
+                selectRegion(findLastRegion(regions.getValue()));
+            }
+        } else if (!isSelected(region)) {
+            showRegion(region);
+        } else if (availableDates().contains(target.date)) {
+            selectDate(target.date);
+            finishTarget();
+        } else if (dates.getValue().status != Resource.Status.LOADING) {
+            loadDates();
+        }
+    }
+
+    private void finishTarget() {
+        if (target != null) {
+            WeatherTarget finished = target;
+            target = null;
+            openedTarget.setValue(finished);
+        }
+    }
+
+    private boolean isSelected(RegionResponse region) {
+        RegionResponse current = selectedRegion.getValue();
+        return current != null && current.id == region.id;
+    }
+
+    private void showRegion(RegionResponse region) {
+        selectedRegion.setValue(region);
+        loadDates();
+    }
+
     private RegionResponse findLastRegion(List<RegionResponse> list) {
         Long lastId = repository.getLastRegionId();
+        RegionResponse last = lastId == null ? null : findRegion(list, lastId);
+        return last != null ? last : list.get(0);
+    }
+
+    @Nullable
+    private static RegionResponse findRegion(List<RegionResponse> list, long id) {
         for (RegionResponse region : list) {
-            if (lastId != null && region.id == lastId) {
+            if (region.id == id) {
                 return region;
             }
         }
-        return list.get(0);
+        return null;
     }
 
     private void loadDates() {
@@ -177,9 +249,12 @@ public class WeatherViewModel extends ViewModel {
                 return;
             }
             if (result.status == Resource.Status.SUCCESS) {
-                // 보던 날짜가 아직 있으면 유지한다 (지역만 바꿔 비교할 수 있게)
-                LocalDate current = selectedDate.getValue();
-                if (!result.data.isEmpty() && (current == null || !result.data.contains(current))) {
+                // 알림이 알려 준 날짜, 없으면 보던 날짜를 쓴다 (지역만 바꿔 비교할 수 있게).
+                // 며칠 지난 알림처럼 이제 볼 수 없는 날짜면 첫 날짜(오늘)를 보여 준다.
+                LocalDate wanted = target != null ? target.date : selectedDate.getValue();
+                if (wanted != null && result.data.contains(wanted)) {
+                    selectDate(wanted);
+                } else if (!result.data.isEmpty()) {
                     selectedDate.setValue(result.data.get(0));
                 }
                 forecasts.keySet().retainAll(result.data);
@@ -189,6 +264,7 @@ public class WeatherViewModel extends ViewModel {
             dates.setValue(result);
             if (result.status == Resource.Status.SUCCESS) {
                 opened.forEach(this::loadForecast);
+                finishTarget();
             }
         });
     }
