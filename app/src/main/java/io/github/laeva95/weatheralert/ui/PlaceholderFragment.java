@@ -11,7 +11,7 @@ import androidx.fragment.app.Fragment;
 
 import io.github.laeva95.weatheralert.databinding.FragmentPlaceholderBinding;
 
-/** 5~6단계에서 실제 화면으로 바뀔 때까지 탭을 채우는 임시 화면. 문구는 nav_graph.xml에서 받는다. */
+/** 6단계에서 실제 화면으로 바뀔 때까지 탭을 채우는 임시 화면. 문구는 nav_graph.xml에서 받는다. */
 public class PlaceholderFragment extends Fragment {
 
     @Nullable

@@ -19,6 +19,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import io.github.laeva95.weatheralert.R;
 import io.github.laeva95.weatheralert.data.Resource;
 import io.github.laeva95.weatheralert.databinding.FragmentLoginBinding;
+import io.github.laeva95.weatheralert.ui.FormErrors;
 import io.github.laeva95.weatheralert.ui.ViewModels;
 
 import java.util.Map;

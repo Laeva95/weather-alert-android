@@ -158,6 +158,23 @@ public class ScreenSwitchTest {
     }
 
     @Test
+    public void subscriptionFormHidesBottomNavAndBackReturnsToList() {
+        logIn();
+        scenario = ActivityScenario.launch(MainActivity.class);
+        onView(withId(R.id.subscriptionsFragment)).perform(click());
+        onView(withId(R.id.add)).perform(click());
+        onView(withText(R.string.title_subscription_new)).check(matches(isDisplayed()));
+        onView(withId(R.id.bottomNav)).check(matches(not(isDisplayed())));
+
+        scenario.recreate();
+        onView(withText(R.string.title_subscription_new)).check(matches(isDisplayed()));
+
+        pressBack();
+        onView(withId(R.id.add)).check(matches(isDisplayed()));
+        onView(withId(R.id.bottomNav)).check(matches(isDisplayed()));
+    }
+
+    @Test
     public void logoutMenuClearsTokens() {
         logIn();
         scenario = ActivityScenario.launch(MainActivity.class);

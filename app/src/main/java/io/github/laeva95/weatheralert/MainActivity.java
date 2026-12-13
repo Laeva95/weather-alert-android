@@ -100,9 +100,10 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-            boolean loggedIn = isInside(destination, R.id.graph_main);
-            binding.bottomNav.setVisibility(loggedIn ? View.VISIBLE : View.GONE);
-            binding.toolbar.getMenu().findItem(R.id.action_logout).setVisible(loggedIn);
+            // 탭에서 더 들어간 화면(알림 등록 등)에서는 하단 탭과 로그아웃을 숨긴다.
+            boolean isTab = binding.bottomNav.getMenu().findItem(destination.getId()) != null;
+            binding.bottomNav.setVisibility(isTab ? View.VISIBLE : View.GONE);
+            binding.toolbar.getMenu().findItem(R.id.action_logout).setVisible(isTab);
             // 로그인 화면은 자체 제목이 있다.
             binding.toolbar.setVisibility(destination.getId() == R.id.loginFragment ? View.GONE : View.VISIBLE);
             ViewCompat.requestApplyInsets(binding.main); // 하단 탭 유무에 따라 아래 여백이 달라진다

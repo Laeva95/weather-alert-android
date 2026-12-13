@@ -16,11 +16,14 @@ import io.github.laeva95.weatheralert.data.remote.AuthApi;
 import io.github.laeva95.weatheralert.data.remote.ErrorLogInterceptor;
 import io.github.laeva95.weatheralert.data.remote.GsonFactory;
 import io.github.laeva95.weatheralert.data.remote.MemberApi;
+import io.github.laeva95.weatheralert.data.remote.SubscriptionApi;
 import io.github.laeva95.weatheralert.data.remote.WeatherApi;
 import io.github.laeva95.weatheralert.data.repository.ApiExecutor;
 import io.github.laeva95.weatheralert.data.repository.AuthRepository;
+import io.github.laeva95.weatheralert.data.repository.MemberRepository;
 import io.github.laeva95.weatheralert.data.repository.PreferenceSettingsStorage;
 import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
+import io.github.laeva95.weatheralert.data.repository.SubscriptionRepository;
 import io.github.laeva95.weatheralert.data.repository.WeatherRepository;
 
 import java.time.Duration;
@@ -38,6 +41,8 @@ public final class AppContainer {
     public final SessionManager session;
     public final AuthRepository authRepository;
     public final WeatherRepository weatherRepository;
+    public final SubscriptionRepository subscriptionRepository;
+    public final MemberRepository memberRepository;
     public final MemberApi memberApi;
 
     public AppContainer(@NonNull Context context) {
@@ -74,7 +79,9 @@ public final class AppContainer {
 
         authRepository = new AuthRepository(authApi, session, executor);
         weatherRepository = new WeatherRepository(api.create(WeatherApi.class), executor, settings);
+        subscriptionRepository = new SubscriptionRepository(api.create(SubscriptionApi.class), executor);
         memberApi = api.create(MemberApi.class);
+        memberRepository = new MemberRepository(memberApi, executor);
     }
 
     private static Retrofit retrofit(String baseUrl, OkHttpClient client, Gson gson) {

@@ -34,12 +34,21 @@
             tools:layout="@layout/fragment_weather" />
         <fragment
             android:id="@+id/subscriptionsFragment"
-            android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"
-            android:label="@string/title_subscriptions">
+            android:name="io.github.laeva95.weatheralert.ui.subscription.SubscriptionsFragment"
+            android:label="@string/title_subscriptions"
+            tools:layout="@layout/fragment_subscriptions" />
+        <!-- 등록과 수정이 함께 쓴다. 제목은 열 때 정한다 -->
+        <fragment
+            android:id="@+id/subscriptionFormFragment"
+            android:name="io.github.laeva95.weatheralert.ui.subscription.SubscriptionFormFragment"
+            android:label="{title}"
+            tools:layout="@layout/fragment_subscription_form">
             <argument
-                android:name="message"
-                android:defaultValue="@string/placeholder_subscriptions"
+                android:name="title"
                 app:argType="reference" />
+            <argument
+                android:name="subscriptionId"
+                app:argType="long" />
         </fragment>
         <fragment
             android:id="@+id/historyFragment"

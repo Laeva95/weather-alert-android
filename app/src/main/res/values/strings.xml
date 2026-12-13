@@ -62,7 +62,52 @@
     <string name="weather_snow_flurry">눈날림</string>
     <string name="weather_unknown">정보 없음</string>
 
-    <!-- 5~6단계에서 실제 화면으로 바뀐다 -->
-    <string name="placeholder_subscriptions">내 알림 화면은 5단계에서 만듭니다.</string>
+    <!-- 내 알림 -->
+    <string name="title_subscription_new">알림 등록</string>
+    <string name="title_subscription_edit">알림 수정</string>
+    <string name="action_add_subscription">알림 추가</string>
+    <string name="subscriptions_empty">등록한 알림이 없습니다.\n시각과 조건을 정하면 날씨를 확인해 알려 드립니다.</string>
+    <string name="subscription_detail">%1$s 기준 · %2$s</string>
+    <string name="forecast_today">오늘 예보</string>
+    <string name="forecast_tomorrow">내일 예보</string>
+    <string name="condition_rain">강수확률 %1$d%% 이상</string>
+    <string name="condition_min_temp">최저기온 %1$d℃ 이하</string>
+    <string name="condition_max_temp">최고기온 %1$d℃ 이상</string>
+    <string name="condition_or">\u0020또는\u0020</string>
+    <string name="channel_email">이메일</string>
+    <string name="channel_log">기록만 남기기 (개발용)</string>
+    <string name="channel_push">앱 푸시</string>
+    <string name="channel_unknown">알 수 없는 방법</string>
+    <string name="description_enabled">%1$s %2$s 알림 켜기</string>
+    <string name="description_delete">%1$s %2$s 알림 삭제</string>
+    <string name="delete_subscription_title">알림을 삭제할까요?</string>
+    <string name="delete_subscription_message">%1$s %2$s 알림을 삭제합니다. 되돌릴 수 없습니다.</string>
+    <string name="action_delete">삭제</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_confirm">확인</string>
+
+    <!-- 알림 등록/수정 -->
+    <string name="label_notify_time">알림 시각</string>
+    <string name="helper_forecast_day">%1$s로 조건을 확인합니다.</string>
+    <string name="section_conditions">알림 조건</string>
+    <string name="conditions_description">하나라도 맞으면 알립니다. 쓰지 않을 조건은 비워 두세요.</string>
+    <string name="label_rain_probability">강수확률</string>
+    <string name="label_min_temp">최저기온</string>
+    <string name="label_max_temp">최고기온</string>
+    <string name="suffix_rain_probability">% 이상</string>
+    <string name="suffix_min_temp">℃ 이하</string>
+    <string name="suffix_max_temp">℃ 이상</string>
+    <string name="section_channel">알림 방법</string>
+    <string name="verification_needed">이메일 알림을 받으려면 %1$s 주소를 인증해 주세요.</string>
+    <string name="action_send_verification">인증 메일 보내기</string>
+    <string name="verification_sent">인증 메일을 보냈습니다. 메일의 링크를 누른 뒤 앱으로 돌아오면 이메일을 고를 수 있습니다.</string>
+    <string name="action_save">저장</string>
+    <string name="action_edit_existing">기존 알림 수정하기</string>
+    <string name="input_region_required">지역을 선택해 주세요.</string>
+    <string name="input_rain_probability_range">0~100 사이의 숫자를 입력해 주세요.</string>
+    <string name="input_temperature_range">-50~50 사이의 숫자를 입력해 주세요.</string>
+    <string name="input_channel_required">알림 방법을 선택해 주세요.</string>
+
+    <!-- 6단계에서 실제 화면으로 바뀐다 -->
     <string name="placeholder_history">발송 이력 화면은 6단계에서 만듭니다.</string>
 </resources>

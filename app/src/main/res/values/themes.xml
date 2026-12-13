@@ -10,6 +10,11 @@
         <item name="colorOnSecondary">@color/on_secondary</item>
         <item name="colorSecondaryContainer">@color/secondary_container</item>
         <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+        <!-- tertiary는 따로 정하지 않고 secondary와 같게 쓴다 (기본값은 분홍색) -->
+        <item name="colorTertiary">@color/secondary</item>
+        <item name="colorOnTertiary">@color/on_secondary</item>
+        <item name="colorTertiaryContainer">@color/secondary_container</item>
+        <item name="colorOnTertiaryContainer">@color/on_secondary_container</item>
         <item name="android:colorBackground">@color/surface</item>
         <item name="colorOnBackground">@color/on_surface</item>
         <item name="colorSurface">@color/surface</item>

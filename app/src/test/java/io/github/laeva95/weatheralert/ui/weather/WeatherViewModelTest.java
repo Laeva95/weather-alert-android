@@ -6,6 +6,7 @@ import static org.junit.Assert.assertSame;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.LiveData;
 
+import io.github.laeva95.weatheralert.FakeWeatherApi;
 import io.github.laeva95.weatheralert.MemorySettingsStorage;
 import io.github.laeva95.weatheralert.data.Resource;
 import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
@@ -47,7 +48,7 @@ public class WeatherViewModelTest {
 
         assertSame(JONGNO, viewModel.getSelectedRegion().getValue());
         assertEquals(TODAY, viewModel.getSelectedDate().getValue());
-        assertEquals(1, api.dateCalls.get(0).regionId);
+        assertEquals(1, api.dateCalls.get(0).id);
     }
 
     @Test
@@ -97,7 +98,7 @@ public class WeatherViewModelTest {
 
         assertEquals(TOMORROW, viewModel.getSelectedDate().getValue());
         assertEquals(2, api.forecastCalls.size());
-        assertEquals(BUSAN.id, last(api.forecastCalls).regionId);
+        assertEquals(BUSAN.id, last(api.forecastCalls).id);
         assertEquals(Long.valueOf(BUSAN.id), settings.regionId);
     }
 
