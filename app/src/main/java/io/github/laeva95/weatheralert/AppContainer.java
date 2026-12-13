@@ -15,11 +15,13 @@ import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
 import io.github.laeva95.weatheralert.data.remote.AuthApi;
 import io.github.laeva95.weatheralert.data.remote.ErrorLogInterceptor;
 import io.github.laeva95.weatheralert.data.remote.GsonFactory;
+import io.github.laeva95.weatheralert.data.remote.HistoryApi;
 import io.github.laeva95.weatheralert.data.remote.MemberApi;
 import io.github.laeva95.weatheralert.data.remote.SubscriptionApi;
 import io.github.laeva95.weatheralert.data.remote.WeatherApi;
 import io.github.laeva95.weatheralert.data.repository.ApiExecutor;
 import io.github.laeva95.weatheralert.data.repository.AuthRepository;
+import io.github.laeva95.weatheralert.data.repository.HistoryRepository;
 import io.github.laeva95.weatheralert.data.repository.MemberRepository;
 import io.github.laeva95.weatheralert.data.repository.PreferenceSettingsStorage;
 import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
@@ -42,6 +44,7 @@ public final class AppContainer {
     public final AuthRepository authRepository;
     public final WeatherRepository weatherRepository;
     public final SubscriptionRepository subscriptionRepository;
+    public final HistoryRepository historyRepository;
     public final MemberRepository memberRepository;
     public final MemberApi memberApi;
 
@@ -80,6 +83,7 @@ public final class AppContainer {
         authRepository = new AuthRepository(authApi, session, executor);
         weatherRepository = new WeatherRepository(api.create(WeatherApi.class), executor, settings);
         subscriptionRepository = new SubscriptionRepository(api.create(SubscriptionApi.class), executor);
+        historyRepository = new HistoryRepository(api.create(HistoryApi.class), executor);
         memberApi = api.create(MemberApi.class);
         memberRepository = new MemberRepository(memberApi, executor);
     }

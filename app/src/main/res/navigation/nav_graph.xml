@@ -52,12 +52,8 @@
         </fragment>
         <fragment
             android:id="@+id/historyFragment"
-            android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"
-            android:label="@string/title_history">
-            <argument
-                android:name="message"
-                android:defaultValue="@string/placeholder_history"
-                app:argType="reference" />
-        </fragment>
+            android:name="io.github.laeva95.weatheralert.ui.history.HistoryFragment"
+            android:label="@string/title_history"
+            tools:layout="@layout/fragment_history" />
     </navigation>
 </navigation>

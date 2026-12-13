@@ -10,6 +10,7 @@ import static androidx.test.espresso.action.ViewActions.typeText;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.isSelected;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.not;
@@ -104,10 +105,10 @@ public class ScreenSwitchTest {
         logIn();
         scenario = ActivityScenario.launch(MainActivity.class);
         onView(withId(R.id.historyFragment)).perform(click());
-        assertTab(R.string.placeholder_history);
+        assertHistoryTab();
 
         scenario.recreate(); // 화면 회전과 같다
-        assertTab(R.string.placeholder_history);
+        assertHistoryTab();
 
         pressBack();
         assertWeatherTab();
@@ -199,6 +200,12 @@ public class ScreenSwitchTest {
     private void assertWeatherTab() {
         assertTab(R.string.error_network);
         onView(withId(R.id.region)).check(matches(isDisplayed()));
+    }
+
+    /** 서버에 연결할 수 없으므로 이력 탭에도 같은 오류가 보인다. 어느 탭인지는 하단 탭의 선택으로 확인한다. */
+    private void assertHistoryTab() {
+        assertTab(R.string.error_network);
+        onView(withId(R.id.historyFragment)).check(matches(isSelected()));
     }
 
     private void assertTab(int message) {

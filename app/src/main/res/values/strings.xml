@@ -108,6 +108,12 @@
     <string name="input_temperature_range">-50~50 사이의 숫자를 입력해 주세요.</string>
     <string name="input_channel_required">알림 방법을 선택해 주세요.</string>
 
-    <!-- 6단계에서 실제 화면으로 바뀐다 -->
-    <string name="placeholder_history">발송 이력 화면은 6단계에서 만듭니다.</string>
+    <!-- 발송 이력 -->
+    <string name="history_empty">최근 30일 동안 보낸 알림이 없습니다.\n예보가 조건에 맞지 않은 날은 알림을 보내지 않고, 이력도 남지 않습니다.</string>
+    <string name="history_success">성공</string>
+    <string name="history_failure">실패</string>
+    <string name="history_forecast_date">%1$s 예보</string>
+    <string name="history_test">테스트</string>
+    <string name="history_bundle">%1$d건 묶음</string>
+    <string name="history_fail_reason">실패 이유: %1$s</string>
 </resources>

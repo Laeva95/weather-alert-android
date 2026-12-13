@@ -14,7 +14,7 @@ import retrofit2.Response;
 /** 응답을 바로 보내지 않는 가짜 요청. 테스트가 원하는 순서와 내용으로 응답한다. */
 public final class FakeCall<T> implements Call<T> {
 
-    /** 요청에 담긴 값 (확인용). 날씨 API는 지역 id, 알림 API는 알림 id */
+    /** 요청에 담긴 값 (확인용). 날씨 API는 지역 id, 알림 API는 알림 id, 이력 API는 페이지 번호 */
     public final long id;
     /** 날짜나 요청 본문. 없으면 null */
     public final Object argument;

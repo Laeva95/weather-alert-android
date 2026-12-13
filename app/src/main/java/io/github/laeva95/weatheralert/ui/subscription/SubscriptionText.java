@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** 알림 값을 화면에 보여 줄 글자로 바꾼다. */
-final class SubscriptionText {
+public final class SubscriptionText {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN);
 
@@ -37,7 +37,7 @@ final class SubscriptionText {
     }
 
     @StringRes
-    static int channel(@Nullable NotificationChannel channel) {
+    public static int channel(@Nullable NotificationChannel channel) {
         if (channel == null) {
             return R.string.channel_unknown;
         }
