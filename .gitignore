@@ -1,0 +1,23 @@
+# 빌드 결과
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# 안드로이드 스튜디오 개인 설정
+.idea/
+*.iml
+.DS_Store
+
+# 내 PC에만 있는 설정 (SDK 경로 등)
+local.properties
+
+# 서명 키와 비밀번호 (절대 커밋 금지)
+*.jks
+*.keystore
+keystore.properties
+
+# 나중에 FCM을 붙일 때 받는 파일
+google-services.json
