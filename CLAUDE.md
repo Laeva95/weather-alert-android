@@ -1,3 +1,4 @@
+| 푸시 | FCM (firebase-messaging), Firebase Installation ID(FID) 방식 |
 # 날씨 알림 안드로이드 앱 (weather-alert/android)
 
 `../server`(Spring Boot)의 REST API를 쓰는 안드로이드 앱입니다. **학습용 프로젝트**입니다.
@@ -16,9 +17,8 @@
 - **커밋은 하되 push는 하지 않는다.** push는 사용자가 직접 한다.
 - 커밋 메시지는 한국어, `feat: ...`, `fix: ...`, `test: ...`, `docs: ...`, `chore: ...` 형식.
 - **`../server`의 코드는 수정하지 않는다.** 서버 변경이 필요하면 `docs/PLAN.md`의 "서버에 요청할 것"에 적고 사용자에게 알린다.
-- 비밀번호, 토큰, 서명 키는 코드, 로그, 커밋에 넣지 않는다.
+- 비밀번호, 토큰, 서명 키, Firebase 서비스 계정 키는 코드, 로그, 커밋에 넣지 않는다.
 - 라이브러리를 추가할 때는 이유를 한 줄로 설명하고, 버전은 `gradle/libs.versions.toml`에서 관리한다.
-- FCM 푸시는 사용자가 요청하기 전까지 만들지 않는다.
 
 ## 2. 기술 스택
 
@@ -52,6 +52,7 @@ io.github.laeva95.weatheralert
 │   ├── auth          # 토큰 저장, 헤더 추가(Interceptor), 재발급(Authenticator)
 │   ├── error         # ProblemDetail → 사용자 메시지
 │   └── repository    # 화면이 쓰는 데이터 창구
+├── push              # FCM 등록, 푸시 받기, 알림 표시
 └── ui
     ├── auth          # 로그인, 회원가입
     ├── weather       # 날씨
@@ -82,14 +83,24 @@ io.github.laeva95.weatheralert
 - 토큰은 Android Keystore 키로 암호화해서 저장하고, 백업 대상에서 제외한다.
 - 토큰과 비밀번호는 로그에 남기지 않는다.
 
-## 6. 오류 처리 규칙
+## 6. 푸시 규칙
+
+- `app/google-services.json`이 있어야 빌드된다. 커밋하지 않는다 (공개 저장소).
+- **등록 토큰(`getToken`, `onNewToken`)은 쓰지 않는다.** 지원 중단되었고 서버도 FID로만 보낸다.
+- 서버 등록은 `DeviceRepository` 한 곳에서만 한다. 흐름은 항상 `register()` → FCM → `onRegistered(FID)` → `POST /api/v1/devices`다.
+- 로그아웃은 기기 해제(최대 3초) → 토큰 삭제 → 서버에 토큰 폐기 순서다. 해제가 실패해도 로그아웃한다.
+- `FirebaseMessaging`은 `FirebasePushRegistration`에서 배경 스레드로만 부른다. 화면 스레드에서 부르면 앱이 종료될 수 있다.
+- 알림 채널 id `weather_alert`는 서버와 약속한 값이다. 채널의 중요도와 소리는 한 번 만들면 코드로 바꿀 수 없다.
+- FID는 로그에 남기지 않는다.
+
+## 7. 오류 처리 규칙
 
 - `detail` 문장이 아니라 **`code`로 분기**한다. 모르는 code는 `detail`을 보여 주고, 그것도 없으면 기본 문구를 쓴다.
 - `INVALID_INPUT`의 `errors`는 해당 입력칸 아래에 표시한다.
 - 429는 `Retry-After` 헤더의 초를 안내한다.
 - 오류 로그에는 응답의 `X-Request-Id`를 남긴다.
 
-## 7. 테스트
+## 8. 테스트
 
 | 종류 | 명령 | 필요한 것 |
 |---|---|---|
@@ -98,6 +109,7 @@ io.github.laeva95.weatheralert
 | 실제 서버 연결 | 기기 테스트 명령 뒤에 `"-Pandroid.testInstrumentationRunnerArguments.liveServer=true"` | 에뮬레이터 + PC 서버(8080). **서버 DB에 테스트 회원이 생긴다** |
 
 - 인증 흐름을 바꾸면 `AuthFlowTest`(동시 재발급, 로그아웃 경합 등)에 경우를 추가한다.
+- 기기 등록과 해제를 바꾸면 `DeviceRegistrationTest`에 경우를 추가한다. 가짜 FCM을 쓰므로, FCM을 부르는 코드를 바꾸면 **로그인한 채로 앱을 두 번 이상 켜 보고** 실제 푸시도 받아 본다.
 - ViewModel 테스트는 `FakeCall`로 응답 순서를 직접 정한다 (늦게 온 응답, 연달아 누르기 등).
 - 화면 기기 테스트(`ScreenSwitchTest`)는 서버에 닿지 않는 `AppContainer`로 바꿔 끼워 실행한다. 켜 둔 서버와 저장된 로그인에 영향을 주지 않기 위해서다.
 - release 설정이나 라이브러리를 바꾸면 서명한 release APK를 설치해 직접 실행해 본다. 빌드가 성공해도 실행할 때 종료될 수 있다 (`docs/PLAN.md`의 R8 항목).

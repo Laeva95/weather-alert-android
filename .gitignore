@@ -19,5 +19,5 @@ local.properties
 *.keystore
 keystore.properties
 
-# 나중에 FCM을 붙일 때 받는 파일
+# Firebase 설정. 비밀은 아니지만, 공개 저장소라 올리지 않는다 (각자 자기 Firebase 프로젝트의 파일을 app/에 넣는다)
 google-services.json
