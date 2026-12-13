@@ -112,6 +112,20 @@ io.github.laeva95.weatheralert
 | 기기 테스트 | `.\gradlew.bat connectedDebugAndroidTest` | 에뮬레이터 |
 | 실제 서버 연결 | 기기 테스트 명령 뒤에 `"-Pandroid.testInstrumentationRunnerArguments.liveServer=true"` | 에뮬레이터 + PC 서버(8080). **서버 DB에 테스트 회원이 생긴다** |
 
+**확인 범위는 변경 크기에 맞춘다.** 에뮬레이터 확인이 작업 시간의 대부분을 차지하기 때문이다.
+
+| 변경 | 확인할 것 |
+|---|---|
+| 문구, 색, 문서 | 단위 테스트와 빌드 |
+| 화면 하나 | 위 + 바뀐 화면만 에뮬레이터에서 한 번. 기기 테스트는 관련된 클래스만 |
+| 로그인, 푸시, 라이브러리, 여러 화면 | 위 + 전체 기기 테스트 + 관련 흐름을 에뮬레이터에서 직접 확인 |
+| 휴대폰에 설치할 APK를 만들기 전 | 마지막 전체 확인 뒤에 바뀐 것이 있으면 전체 기기 테스트를 한 번 |
+
+- 기기 테스트를 클래스 하나만 돌릴 때: 명령 뒤에 `"-Pandroid.testInstrumentationRunnerArguments.class=io.github.laeva95.weatheralert.ScreenSwitchTest"`
+- 같은 테스트를 이유 없이 반복하지 않는다. 가끔 실패하는 테스트는 원인을 찾을 때만 다시 돌린다.
+- 생략한 확인은 끝날 때 사용자에게 알려 준다. 사용자가 범위를 정해 주면 그것을 따른다.
+- 아래의 항목별 규칙은 이 표보다 우선한다.
+
 - 인증 흐름을 바꾸면 `AuthFlowTest`(동시 재발급, 로그아웃 경합 등)에 경우를 추가한다.
 - 기기 등록과 해제를 바꾸면 `DeviceRegistrationTest`에 경우를 추가한다. 가짜 FCM을 쓰므로, FCM을 부르는 코드를 바꾸면 **로그인한 채로 앱을 두 번 이상 켜 보고** 실제 푸시도 받아 본다.
 - ViewModel 테스트는 `FakeCall`로 응답 순서를 직접 정한다 (늦게 온 응답, 연달아 누르기 등).
