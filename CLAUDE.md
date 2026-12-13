@@ -71,6 +71,7 @@ io.github.laeva95.weatheralert
 10. 조건(지역 등)을 바꿔 다시 불러오는 ViewModel은 늦게 도착한 이전 응답을 버린다 (`WeatherViewModel`의 `loadId`).
 11. 입력 화면의 오류는 `FormErrors`로 보여 준다. 칸 이름은 서버 `errors`의 `field`와 같게 쓴다.
 12. 하단 탭은 `bottom_nav.xml`에 있는 화면에서만 보인다. 탭에서 더 들어간 화면은 뒤로 가기 화살표를 쓴다.
+13. 나눠서 불러오는 목록은 `HistoryViewModel`의 방식을 따른다. 다음 페이지가 실패하면 목록은 두고 맨 아래 줄에만 오류를 보여 주며, 스크롤만으로 다시 요청하지 않는다.
 
 ## 5. 인증 규칙
 
