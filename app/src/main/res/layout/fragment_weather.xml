@@ -16,18 +16,21 @@
         android:paddingHorizontal="16dp">
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/label_region">
 
-            <!-- saveEnabled=false: 회전한 뒤 목록이 고른 지역 하나로 줄어드는 것을 막는다. 값은 ViewModel에 있다. -->
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+            <!-- 글자를 직접 쓰지 않고, 누르면 지역 선택 창이 열린다 -->
+            <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/region"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="none"
-                android:saveEnabled="false" />
+                android:clickable="true"
+                android:cursorVisible="false"
+                android:drawableEnd="@drawable/ic_arrow_drop_down"
+                android:focusable="false"
+                android:importantForAutofill="no"
+                android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <LinearLayout

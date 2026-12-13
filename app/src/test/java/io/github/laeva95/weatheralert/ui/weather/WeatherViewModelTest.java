@@ -33,8 +33,8 @@ public class WeatherViewModelTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 13);
     private static final LocalDate TOMORROW = TODAY.plusDays(1);
-    private static final RegionResponse JONGNO = new RegionResponse(1, "서울특별시 종로구");
-    private static final RegionResponse BUSAN = new RegionResponse(3, "부산광역시 중구");
+    private static final RegionResponse JONGNO = new RegionResponse(1, "서울특별시", "종로구", "서울특별시 종로구");
+    private static final RegionResponse BUSAN = new RegionResponse(3, "부산광역시", "중구", "부산광역시 중구");
 
     @Rule
     public final InstantTaskExecutorRule liveDataRule = new InstantTaskExecutorRule();
@@ -106,7 +106,7 @@ public class WeatherViewModelTest {
     @Test
     public void 같은_지역을_다시_고르면_아무것도_하지_않는다() {
         WeatherViewModel viewModel = loaded(TODAY);
-        viewModel.selectRegion(new RegionResponse(JONGNO.id, JONGNO.fullName));
+        viewModel.selectRegion(new RegionResponse(JONGNO.id, JONGNO.sido, JONGNO.sigungu, JONGNO.fullName));
         assertEquals(1, api.dateCalls.size());
     }
 

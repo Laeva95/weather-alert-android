@@ -188,7 +188,8 @@ public class SubscriptionFormViewModelTest {
 
     private void open(int attempt, MemberResponse member) {
         weatherApi.regionCalls.get(attempt).succeed(List.of(
-                new RegionResponse(1, "서울특별시 종로구"), new RegionResponse(3, "부산광역시 중구")));
+                new RegionResponse(1, "서울특별시", "종로구", "서울특별시 종로구"),
+                new RegionResponse(3, "부산광역시", "중구", "부산광역시 중구")));
         memberApi.meCalls.get(0).succeed(member);
     }
 

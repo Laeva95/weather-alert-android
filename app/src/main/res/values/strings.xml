@@ -39,6 +39,10 @@
     <!-- 공통 -->
     <string name="action_retry">다시 시도</string>
 
+    <!-- 지역 선택 창. 시/군/구 단계의 제목은 고른 시/도 이름이다 -->
+    <string name="title_pick_sido">시/도 선택</string>
+    <string name="action_back">이전</string>
+
     <!-- 날씨 -->
     <string name="label_region">지역</string>
     <string name="action_previous_date">이전 날짜</string>

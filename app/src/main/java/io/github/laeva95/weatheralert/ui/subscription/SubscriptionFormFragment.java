@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 import androidx.navigation.NavController;
 import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
@@ -33,12 +34,14 @@ import io.github.laeva95.weatheralert.push.PushNotifications;
 import io.github.laeva95.weatheralert.ui.FormErrors;
 import io.github.laeva95.weatheralert.ui.LoadState;
 import io.github.laeva95.weatheralert.ui.ViewModels;
+import io.github.laeva95.weatheralert.ui.region.RegionPickerDialog;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Map;
 
 /** 알림 등록과 수정. 같은 화면을 쓰고, 알림 id가 있으면 수정이다. */
-public class SubscriptionFormFragment extends Fragment {
+public class SubscriptionFormFragment extends Fragment implements RegionPickerDialog.Host {
 
     private static final String ARG_ID = "subscriptionId";
     /** 상단바 제목. nav_graph.xml의 label="{title}"에 들어간다. */
@@ -91,11 +94,7 @@ public class SubscriptionFormFragment extends Fragment {
 
     private void setUpInputs() {
         LoadState loadState = new LoadState(binding.state, binding.form, viewModel::load);
-        viewModel.getRegions().observe(getViewLifecycleOwner(), regions -> {
-            binding.region.setSimpleItems(regions.stream().map(r -> r.fullName).toArray(String[]::new));
-            binding.region.setOnItemClickListener((parent, v, position, id) ->
-                    input().regionId = regions.get(position).id);
-        });
+        binding.region.setOnClickListener(v -> RegionPickerDialog.open(this));
         viewModel.getInput().observe(getViewLifecycleOwner(), result -> {
             loadState.show(result);
             if (result.status == Resource.Status.SUCCESS) {
@@ -123,7 +122,7 @@ public class SubscriptionFormFragment extends Fragment {
     private void fill(SubscriptionInput input) {
         for (RegionResponse region : viewModel.getRegions().getValue()) {
             if (input.regionId != null && region.id == input.regionId) {
-                binding.region.setText(region.fullName, false); // false: 글자로 목록을 거르지 않는다
+                binding.region.setText(region.fullName);
             }
         }
         showTime(input.notifyTime);
@@ -133,6 +132,28 @@ public class SubscriptionFormFragment extends Fragment {
         binding.channelPush.setChecked(input.channel == NotificationChannel.PUSH);
         binding.channelEmail.setChecked(input.channel == NotificationChannel.EMAIL);
         binding.channelLog.setChecked(input.channel == NotificationChannel.LOG);
+    }
+
+    @NonNull
+    @Override
+    public LiveData<List<RegionResponse>> getRegions() {
+        return viewModel.getRegions();
+    }
+
+    @Nullable
+    @Override
+    public Long getSelectedRegionId() {
+        SubscriptionInput input = input();
+        return input == null ? null : input.regionId;
+    }
+
+    @Override
+    public void onRegionPicked(@NonNull RegionResponse region) {
+        SubscriptionInput input = input();
+        if (input != null) {
+            input.regionId = region.id;
+            binding.region.setText(region.fullName);
+        }
     }
 
     private static NotificationChannel channelOf(@IdRes int checkedId) {

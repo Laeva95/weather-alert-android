@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 import androidx.viewpager2.widget.ViewPager2;
 
 import io.github.laeva95.weatheralert.MainActivity;
@@ -18,6 +19,7 @@ import io.github.laeva95.weatheralert.data.remote.dto.RegionResponse;
 import io.github.laeva95.weatheralert.databinding.FragmentWeatherBinding;
 import io.github.laeva95.weatheralert.ui.LoadState;
 import io.github.laeva95.weatheralert.ui.ViewModels;
+import io.github.laeva95.weatheralert.ui.region.RegionPickerDialog;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -25,7 +27,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 /** 날씨 탭: 위에서 지역을 고르고, 좌우로 밀거나 화살표를 눌러 날짜를 바꾼다. */
-public class WeatherFragment extends Fragment {
+public class WeatherFragment extends Fragment implements RegionPickerDialog.Host {
 
     private FragmentWeatherBinding binding;
     private WeatherViewModel viewModel;
@@ -59,13 +61,27 @@ public class WeatherFragment extends Fragment {
     }
 
     private void setUpRegion() {
-        viewModel.getRegions().observe(getViewLifecycleOwner(), regions -> {
-            binding.region.setSimpleItems(regions.stream().map(r -> r.fullName).toArray(String[]::new));
-            binding.region.setOnItemClickListener((parent, v, position, id) ->
-                    viewModel.selectRegion(regions.get(position)));
-        });
+        binding.region.setOnClickListener(v -> RegionPickerDialog.open(this));
         viewModel.getSelectedRegion().observe(getViewLifecycleOwner(), (RegionResponse region) ->
-                binding.region.setText(region.fullName, false)); // false: 글자로 목록을 거르지 않는다
+                binding.region.setText(region.fullName));
+    }
+
+    @NonNull
+    @Override
+    public LiveData<List<RegionResponse>> getRegions() {
+        return viewModel.getRegions();
+    }
+
+    @Nullable
+    @Override
+    public Long getSelectedRegionId() {
+        RegionResponse region = viewModel.getSelectedRegion().getValue();
+        return region == null ? null : region.id;
+    }
+
+    @Override
+    public void onRegionPicked(@NonNull RegionResponse region) {
+        viewModel.selectRegion(region);
     }
 
     private void setUpDates() {

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNull;
 
 import io.github.laeva95.weatheralert.data.remote.dto.ForecastResponse;
 import io.github.laeva95.weatheralert.data.remote.dto.PrecipitationType;
+import io.github.laeva95.weatheralert.data.remote.dto.RegionResponse;
 
 import org.junit.After;
 import org.junit.Before;
@@ -46,8 +47,12 @@ public class WeatherApiTest {
         assertEquals(List.of(LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 14)), api.dates(1).execute().body());
         assertEquals("/api/v1/forecasts/dates?regionId=1", server.takeRequest().getTarget());
 
-        respond("[{\"id\":1,\"sido\":\"서울특별시\",\"fullName\":\"서울특별시 종로구\",\"nx\":60}]");
-        assertEquals("서울특별시 종로구", api.regions().execute().body().get(0).toString());
+        respond("[{\"id\":1,\"sido\":\"서울특별시\",\"sigungu\":\"종로구\",\"fullName\":\"서울특별시 종로구\",\"nx\":60}]");
+        RegionResponse region = api.regions().execute().body().get(0);
+        assertEquals(1, region.id);
+        assertEquals("서울특별시", region.sido);
+        assertEquals("종로구", region.sigungu);
+        assertEquals("서울특별시 종로구", region.fullName);
     }
 
     @Test
