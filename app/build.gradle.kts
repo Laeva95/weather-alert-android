@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services) // app/google-services.json을 읽어 Firebase 설정을 앱에 넣는다
 }
 
 android {
@@ -61,6 +62,7 @@ dependencies {
     implementation(libs.retrofit) // 인터페이스 선언만으로 API 호출
     implementation(libs.retrofit.converter.gson) // JSON ↔ 자바 객체
     implementation(libs.okhttp) // Interceptor, Authenticator를 직접 사용
+    implementation(libs.firebase.messaging) // 앱 푸시(FCM) 받기
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver) // 테스트용 가짜 서버
     testImplementation(libs.arch.core.testing) // LiveData를 테스트에서 바로 실행

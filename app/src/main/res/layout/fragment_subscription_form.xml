@@ -137,6 +137,12 @@
                 android:layout_height="wrap_content">
 
                 <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/channelPush"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/channel_push" />
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
                     android:id="@+id/channelEmail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -148,6 +154,34 @@
                     android:layout_height="wrap_content"
                     android:text="@string/channel_log" />
             </RadioGroup>
+
+            <!-- 앱 푸시를 골랐는데 이 휴대폰의 알림이 꺼져 있을 때만 보인다 -->
+            <LinearLayout
+                android:id="@+id/pushBlocked"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_notice"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/push_blocked"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnPrimaryContainer" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/openNotificationSettings"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:text="@string/action_open_notification_settings" />
+            </LinearLayout>
 
             <!-- 이메일을 인증하지 않은 회원에게만 보인다 -->
             <LinearLayout

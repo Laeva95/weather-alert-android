@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 public final class PreferenceSettingsStorage implements SettingsStorage {
 
     private static final String KEY_REGION_ID = "regionId";
+    private static final String KEY_INSTALLATION_ID = "installationId";
 
     private final SharedPreferences prefs;
 
@@ -26,5 +27,16 @@ public final class PreferenceSettingsStorage implements SettingsStorage {
     @Override
     public void setRegionId(long regionId) {
         prefs.edit().putLong(KEY_REGION_ID, regionId).apply();
+    }
+
+    @Nullable
+    @Override
+    public String getInstallationId() {
+        return prefs.getString(KEY_INSTALLATION_ID, null);
+    }
+
+    @Override
+    public void setInstallationId(@Nullable String installationId) {
+        prefs.edit().putString(KEY_INSTALLATION_ID, installationId).apply(); // null이면 지워진다
     }
 }

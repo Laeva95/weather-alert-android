@@ -51,20 +51,20 @@ public class SubscriptionFormViewModelTest {
     private final MemorySettingsStorage settings = new MemorySettingsStorage();
 
     @Test
-    public void 새_알림은_날씨에서_고른_지역과_쓸_수_있는_방법을_미리_고른다() {
+    public void 새_알림은_날씨에서_고른_지역과_앱_푸시를_미리_고른다() {
         settings.regionId = 3L;
         SubscriptionInput input = input(opened(SubscriptionFormViewModel.NEW, VERIFIED));
 
         assertEquals(Long.valueOf(3), input.regionId);
         assertEquals(LocalTime.of(7, 0), input.notifyTime);
-        assertEquals(NotificationChannel.EMAIL, input.channel);
+        assertEquals(NotificationChannel.PUSH, input.channel);
     }
 
     @Test
-    public void 이메일을_인증하지_않았으면_이메일을_미리_고르지_않는다() {
+    public void 이메일을_인증하지_않아도_앱_푸시를_고를_수_있다() {
         SubscriptionInput input = input(opened(SubscriptionFormViewModel.NEW, NOT_VERIFIED));
 
-        assertEquals(NotificationChannel.LOG, input.channel);
+        assertEquals(NotificationChannel.PUSH, input.channel);
         assertNull(input.regionId);
     }
 

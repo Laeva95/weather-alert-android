@@ -27,6 +27,9 @@ import io.github.laeva95.weatheralert.data.auth.SessionState;
 import io.github.laeva95.weatheralert.databinding.ActivityMainBinding;
 import io.github.laeva95.weatheralert.ui.ViewModels;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 앱의 유일한 Activity. 상단바와 하단 탭을 들고 있고, 가운데 화면(Fragment)만 바뀐다.
  * 로그인 상태를 지켜보다가 로그인 화면 묶음과 메인 화면 묶음을 바꿔 준다.
@@ -34,12 +37,16 @@ import io.github.laeva95.weatheralert.ui.ViewModels;
  */
 public class MainActivity extends AppCompatActivity {
 
-    /** 거부해도 앱은 켜진다. 대신 debug에서 PC 서버 연결이 시간 초과로 실패한다. */
-    private final ActivityResultLauncher<String> localNetworkPermission =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
+    /**
+     * 권한을 묻는 창. 거부해도 앱은 그대로 쓸 수 있다.
+     * 알림을 거부하면 푸시가 보이지 않고, 로컬 네트워크(debug만)를 거부하면 PC 서버 연결이 시간 초과로 실패한다.
+     */
+    private final ActivityResultLauncher<String[]> permissions =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> { });
 
     private ActivityMainBinding binding;
     private NavController navController;
+    private MainViewModel viewModel;
     /** 지금 보여 주는 화면 묶음 (graph_auth 또는 graph_main). 0이면 아직 정하지 않음 */
     @IdRes
     private int currentGraph;
@@ -52,19 +59,24 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         applyInsets();
 
-        MainViewModel viewModel = ViewModels.get(this, this, MainViewModel.class,
-                container -> new MainViewModel(container.authRepository));
+        viewModel = ViewModels.get(this, this, MainViewModel.class,
+                container -> new MainViewModel(container.authRepository, container.deviceRepository));
         NavHostFragment navHost = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.navHost);
         navController = navHost.getNavController();
 
         // 화면이 그려지기 전에 시작 화면을 정해야 로그인 화면이 잠깐 보였다 사라지지 않는다.
         showScreensFor(viewModel.getSessionState().getValue());
-        setUpBars(viewModel);
-        viewModel.getSessionState().observe(this, this::showScreensFor);
+        setUpBars();
+        viewModel.getSessionState().observe(this, state -> {
+            showScreensFor(state);
+            requestPermissionsFor(state);
+        });
+    }
 
-        if (savedInstanceState == null) {
-            requestLocalNetworkPermissionForDebug();
-        }
+    @Override
+    protected void onStart() {
+        super.onStart();
+        viewModel.syncDevice();
     }
 
     private void showScreensFor(SessionState state) {
@@ -86,7 +98,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void setUpBars(MainViewModel viewModel) {
+    private void setUpBars() {
         // 여기 적은 화면에는 뒤로 가기 화살표를 보이지 않는다.
         AppBarConfiguration topLevel = new AppBarConfiguration.Builder(
                 R.id.loginFragment, R.id.weatherFragment, R.id.subscriptionsFragment, R.id.historyFragment).build();
@@ -132,14 +144,41 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    /** debug에서만: Android 17부터 에뮬레이터 → 내 PC(10.0.2.2) 연결에 필요한 권한을 요청한다. */
-    private void requestLocalNetworkPermissionForDebug() {
-        if (!BuildConfig.DEBUG || Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) {
-            return;
+    /**
+     * 앱을 켰을 때와 로그인했을 때 필요한 권한을 묻는다. 권한 창은 한 번에 하나만 열 수 있어서 모아서 요청한다.
+     */
+    private void requestPermissionsFor(SessionState state) {
+        List<String> needed = new ArrayList<>();
+        if (viewModel.takeLocalNetworkPermissionTurn()) {
+            addLocalNetworkPermissionForDebug(needed);
         }
-        String permission = Manifest.permission.ACCESS_LOCAL_NETWORK;
-        if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
-            localNetworkPermission.launch(permission);
+        // 왜 묻는지 알 수 있도록 로그인한 뒤에 묻는다.
+        if (state == SessionState.LOGGED_IN && viewModel.takeNotificationPermissionTurn()) {
+            addNotificationPermission(needed);
         }
+        if (!needed.isEmpty()) {
+            permissions.launch(needed.toArray(new String[0]));
+        }
+    }
+
+    /** debug에서만: Android 17부터 에뮬레이터 → 내 PC(10.0.2.2) 연결에 필요하다. */
+    private void addLocalNetworkPermissionForDebug(List<String> needed) {
+        if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
+                && !isGranted(Manifest.permission.ACCESS_LOCAL_NETWORK)) {
+            needed.add(Manifest.permission.ACCESS_LOCAL_NETWORK);
+        }
+    }
+
+    /** Android 13부터 알림을 보여 주려면 필요하다. 이미 거부했다면 앱을 켤 때마다 다시 묻지 않는다. */
+    private void addNotificationPermission(List<String> needed) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !isGranted(Manifest.permission.POST_NOTIFICATIONS)
+                && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    private boolean isGranted(String permission) {
+        return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED;
     }
 }

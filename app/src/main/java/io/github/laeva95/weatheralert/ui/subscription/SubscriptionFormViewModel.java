@@ -90,7 +90,7 @@ public class SubscriptionFormViewModel extends ViewModel {
             memberRepository.getMe(orFail(me -> {
                 member.setValue(me);
                 if (subscriptionId == NEW) {
-                    input.setValue(Resource.success(newInput(me)));
+                    input.setValue(Resource.success(newInput()));
                 } else {
                     subscriptionRepository.get(subscriptionId, orFail(subscription ->
                             input.setValue(Resource.success(SubscriptionInput.from(subscription)))));
@@ -110,8 +110,8 @@ public class SubscriptionFormViewModel extends ViewModel {
         };
     }
 
-    /** 날씨 화면에서 마지막으로 고른 지역과, 쓸 수 있는 알림 방법을 미리 골라 둔다. */
-    private SubscriptionInput newInput(MemberResponse me) {
+    /** 날씨 화면에서 마지막으로 고른 지역과 앱 푸시를 미리 골라 둔다. */
+    private SubscriptionInput newInput() {
         SubscriptionInput newInput = new SubscriptionInput();
         Long lastRegionId = weatherRepository.getLastRegionId();
         for (RegionResponse region : regions.getValue()) {
@@ -119,7 +119,7 @@ public class SubscriptionFormViewModel extends ViewModel {
                 newInput.regionId = region.id;
             }
         }
-        newInput.channel = me.emailVerified ? NotificationChannel.EMAIL : NotificationChannel.LOG;
+        newInput.channel = NotificationChannel.PUSH;
         return newInput;
     }
 

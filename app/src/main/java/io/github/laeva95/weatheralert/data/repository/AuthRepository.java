@@ -19,11 +19,15 @@ public final class AuthRepository {
 
     private final AuthApi authApi;
     private final SessionManager session;
+    private final DeviceRepository devices;
     private final ApiExecutor executor;
+    private boolean loggingOut;
 
-    public AuthRepository(@NonNull AuthApi authApi, @NonNull SessionManager session, @NonNull ApiExecutor executor) {
+    public AuthRepository(@NonNull AuthApi authApi, @NonNull SessionManager session,
+                          @NonNull DeviceRepository devices, @NonNull ApiExecutor executor) {
         this.authApi = authApi;
         this.session = session;
+        this.devices = devices;
         this.executor = executor;
     }
 
@@ -43,6 +47,7 @@ public final class AuthRepository {
             if (result.status == Resource.Status.SUCCESS) {
                 TokenResponse tokens = result.data;
                 session.login(new TokenPair(tokens.accessToken, tokens.refreshToken));
+                devices.register();
                 callback.onResult(Resource.success(null));
             } else {
                 callback.onResult(Resource.error(result.error));
@@ -51,13 +56,22 @@ public final class AuthRepository {
     }
 
     /**
-     * 기기의 토큰을 먼저 지우고 서버에 폐기를 요청한다.
-     * 인터넷이 끊겨 있어도 로그아웃은 되어야 하므로 서버 응답은 기다리지 않는다.
+     * 푸시 기기를 해제하고, 기기의 토큰을 지운 뒤, 서버에 토큰 폐기를 요청한다.
+     *
+     * <p>기기 해제에는 로그인 토큰이 필요해서 먼저 한다. 인터넷이 끊겨 있어도 로그아웃은 되어야 하므로
+     * 해제는 짧게만 기다리고 실패해도 넘어간다. 토큰 폐기 응답은 기다리지 않는다.
      */
     public void logout() {
-        TokenPair old = session.logout();
-        if (old != null) {
-            executor.execute(authApi.logout(new RefreshTokenRequest(old.refreshToken)), result -> { });
+        if (loggingOut) {
+            return; // 해제를 기다리는 동안 다시 누름
         }
+        loggingOut = true;
+        devices.unregister(() -> {
+            loggingOut = false;
+            TokenPair old = session.logout();
+            if (old != null) {
+                executor.execute(authApi.logout(new RefreshTokenRequest(old.refreshToken)), result -> { });
+            }
+        });
     }
 }

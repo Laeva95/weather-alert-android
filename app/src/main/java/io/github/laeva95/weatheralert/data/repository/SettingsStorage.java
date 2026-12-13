@@ -10,4 +10,10 @@ public interface SettingsStorage {
     Long getRegionId();
 
     void setRegionId(long regionId);
+
+    /** 서버에 등록한 이 기기의 FID. 로그아웃할 때 해제하는 데 쓴다. 없으면 null */
+    @Nullable
+    String getInstallationId();
+
+    void setInstallationId(@Nullable String installationId);
 }

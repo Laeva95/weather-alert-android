@@ -1,7 +1,12 @@
 package io.github.laeva95.weatheralert;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import mockwebserver3.Dispatcher;
@@ -35,12 +40,23 @@ class FakeServer extends Dispatcher {
     final AtomicInteger signupCalls = new AtomicInteger();
     final AtomicInteger loginCalls = new AtomicInteger();
     volatile String lastAuthorizationOnAuthApi;
+    /** 서버에 등록된 기기 (FID). 실제 서버처럼 로그인 토큰이 있어야 바꿀 수 있다. */
+    final Set<String> devices = ConcurrentHashMap.newKeySet();
+    /** 기기 요청을 받은 순서대로 "메서드 경로" */
+    final List<String> deviceCalls = new CopyOnWriteArrayList<>();
+    /** 값이 있으면 기기 요청에 이 응답을 보낸다. */
+    volatile MockResponse deviceOverride;
+    /** 기기 해제 응답을 보내기 직전에 실행 */
+    volatile Runnable beforeUnregisterResponse = () -> { };
 
     @Override
     public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
         String authorization = request.getHeaders().get("Authorization");
         if (request.getTarget().startsWith("/api/v1/auth/")) {
             lastAuthorizationOnAuthApi = authorization;
+        }
+        if (request.getTarget().startsWith("/api/v1/devices")) {
+            return device(request, authorization);
         }
         switch (request.getTarget()) {
             case "/api/v1/auth/signup":
@@ -73,6 +89,30 @@ class FakeServer extends Dispatcher {
             default:
                 return problem(404, "NOT_FOUND");
         }
+    }
+
+    private MockResponse device(RecordedRequest request, String authorization) {
+        deviceCalls.add(request.getMethod() + " " + request.getTarget());
+        if (deviceOverride != null) {
+            return deviceOverride;
+        }
+        if (authorization == null) {
+            return problem(401, "UNAUTHORIZED");
+        }
+        if (!authorization.equals("Bearer access-" + generation)) {
+            return problem(401, "TOKEN_EXPIRED");
+        }
+        if (request.getMethod().equals("POST")) {
+            JsonObject body = JsonParser.parseString(request.getBody().utf8()).getAsJsonObject();
+            if (!body.get("platform").getAsString().equals("ANDROID")) {
+                return problem(400, "INVALID_INPUT");
+            }
+            devices.add(body.get("installationId").getAsString());
+        } else {
+            devices.remove(request.getTarget().substring("/api/v1/devices/".length()));
+            beforeUnregisterResponse.run();
+        }
+        return new MockResponse.Builder().code(204).build();
     }
 
     private synchronized MockResponse refresh(RecordedRequest request) throws InterruptedException {

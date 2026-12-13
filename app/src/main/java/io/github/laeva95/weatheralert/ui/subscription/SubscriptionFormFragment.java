@@ -1,11 +1,14 @@
 package io.github.laeva95.weatheralert.ui.subscription;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
@@ -26,6 +29,7 @@ import io.github.laeva95.weatheralert.data.remote.dto.NotificationChannel;
 import io.github.laeva95.weatheralert.data.remote.dto.RegionResponse;
 import io.github.laeva95.weatheralert.data.remote.dto.SubscriptionResponse;
 import io.github.laeva95.weatheralert.databinding.FragmentSubscriptionFormBinding;
+import io.github.laeva95.weatheralert.push.PushNotifications;
 import io.github.laeva95.weatheralert.ui.FormErrors;
 import io.github.laeva95.weatheralert.ui.LoadState;
 import io.github.laeva95.weatheralert.ui.ViewModels;
@@ -75,6 +79,7 @@ public class SubscriptionFormFragment extends Fragment {
     public void onStart() {
         super.onStart();
         viewModel.refreshVerification();
+        showPushBlocked(); // 설정에서 알림을 켜고 돌아왔을 수 있다
     }
 
     /** 화면이 회전하기 직전에도 불린다. 입력 중이던 글자를 ViewModel에 남긴다. */
@@ -100,9 +105,13 @@ public class SubscriptionFormFragment extends Fragment {
         binding.channels.setOnCheckedChangeListener((group, checkedId) -> {
             SubscriptionInput input = input();
             if (input != null && checkedId != View.NO_ID) {
-                input.channel = checkedId == R.id.channelEmail ? NotificationChannel.EMAIL : NotificationChannel.LOG;
+                input.channel = channelOf(checkedId);
+                showPushBlocked();
             }
         });
+        binding.openNotificationSettings.setOnClickListener(v -> startActivity(
+                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName())));
         binding.time.setOnClickListener(v -> showTimePicker());
         // 시각 선택 창이 열린 채로 회전하면 창은 남지만 연결은 끊기므로 다시 연결한다
         MaterialTimePicker opened = (MaterialTimePicker) getChildFragmentManager().findFragmentByTag(TIME_PICKER);
@@ -121,8 +130,24 @@ public class SubscriptionFormFragment extends Fragment {
         binding.rainProbability.setText(input.rainProbability);
         binding.minTemp.setText(input.minTemp);
         binding.maxTemp.setText(input.maxTemp);
+        binding.channelPush.setChecked(input.channel == NotificationChannel.PUSH);
         binding.channelEmail.setChecked(input.channel == NotificationChannel.EMAIL);
         binding.channelLog.setChecked(input.channel == NotificationChannel.LOG);
+    }
+
+    private static NotificationChannel channelOf(@IdRes int checkedId) {
+        if (checkedId == R.id.channelPush) {
+            return NotificationChannel.PUSH;
+        }
+        return checkedId == R.id.channelEmail ? NotificationChannel.EMAIL : NotificationChannel.LOG;
+    }
+
+    /** 알림이 꺼져 있으면 서버는 보내기에 성공해도 휴대폰에는 보이지 않는다. 저장은 막지 않고 알려만 준다. */
+    private void showPushBlocked() {
+        SubscriptionInput input = input();
+        boolean blocked = input != null && input.channel == NotificationChannel.PUSH
+                && !PushNotifications.areVisible(requireContext());
+        binding.pushBlocked.setVisibility(blocked ? View.VISIBLE : View.GONE);
     }
 
     private void showTime(LocalTime time) {

@@ -31,6 +31,7 @@ import io.github.laeva95.weatheralert.data.auth.SessionTestAccess;
 import io.github.laeva95.weatheralert.data.auth.TokenPair;
 import io.github.laeva95.weatheralert.data.auth.TokenStorage;
 import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
+import io.github.laeva95.weatheralert.push.PushRegistration;
 
 import org.junit.After;
 import org.junit.Before;
@@ -48,6 +49,11 @@ public class ScreenSwitchTest {
 
     @Before
     public void setUp() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // 로그인하면 묻는 알림 권한도 마찬가지
+            instrumentation.getUiAutomation().grantRuntimePermission(
+                    instrumentation.getTargetContext().getPackageName(), Manifest.permission.POST_NOTIFICATIONS);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
             // 권한 창이 화면을 가리지 않게 미리 허용한다.
             instrumentation.getUiAutomation().grantRuntimePermission(
@@ -56,7 +62,8 @@ public class ScreenSwitchTest {
         WeatherAlertApp app = (WeatherAlertApp) instrumentation.getTargetContext().getApplicationContext();
         originalContainer = app.getContainer();
         // http가 막힌 주소라 요청이 곧바로 실패한다. 켜져 있는 서버나 기기에 저장된 로그인에 영향을 주지 않는다.
-        AppContainer container = new AppContainer("http://127.0.0.1/", new MemoryTokens(), new MemorySettings());
+        AppContainer container = new AppContainer("http://127.0.0.1/", new MemoryTokens(), new MemorySettings(),
+                new NoPush());
         app.setContainer(container);
         session = container.session;
     }
@@ -247,6 +254,27 @@ public class ScreenSwitchTest {
         @Override
         public void setRegionId(long regionId) {
             this.regionId = regionId;
+        }
+
+        @Override
+        public String getInstallationId() {
+            return null;
+        }
+
+        @Override
+        public void setInstallationId(String installationId) {
+        }
+    }
+
+    /** 테스트가 실제 FCM 등록을 바꾸지 않게 한다. */
+    private static final class NoPush implements PushRegistration {
+
+        @Override
+        public void register() {
+        }
+
+        @Override
+        public void unregister() {
         }
     }
 }

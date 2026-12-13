@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">날씨 알림</string>
 
+    <!-- 휴대폰에 보이는 알림. id는 서버가 보내는 값과 같아야 한다 (api-for-android.md) -->
+    <string name="push_channel_id" translatable="false">weather_alert</string>
+    <string name="push_channel_name">날씨 알림</string>
+    <string name="push_channel_description">정한 시각에 조건에 맞는 날씨를 알려 드립니다.</string>
+
     <!-- 화면 이름 (상단바, 하단 탭) -->
     <string name="title_login">로그인</string>
     <string name="title_signup">회원가입</string>
@@ -101,6 +106,8 @@
     <string name="verification_needed">이메일 알림을 받으려면 %1$s 주소를 인증해 주세요.</string>
     <string name="action_send_verification">인증 메일 보내기</string>
     <string name="verification_sent">인증 메일을 보냈습니다. 메일의 링크를 누른 뒤 앱으로 돌아오면 이메일을 고를 수 있습니다.</string>
+    <string name="push_blocked">이 휴대폰에서 날씨 알림이 꺼져 있습니다. 앱 푸시를 받으려면 알림을 켜 주세요.</string>
+    <string name="action_open_notification_settings">알림 설정 열기</string>
     <string name="action_save">저장</string>
     <string name="action_edit_existing">기존 알림 수정하기</string>
     <string name="input_region_required">지역을 선택해 주세요.</string>

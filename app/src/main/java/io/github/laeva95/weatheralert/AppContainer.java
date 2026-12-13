@@ -13,6 +13,7 @@ import io.github.laeva95.weatheralert.data.auth.TokenAuthenticator;
 import io.github.laeva95.weatheralert.data.auth.TokenStorage;
 import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
 import io.github.laeva95.weatheralert.data.remote.AuthApi;
+import io.github.laeva95.weatheralert.data.remote.DeviceApi;
 import io.github.laeva95.weatheralert.data.remote.ErrorLogInterceptor;
 import io.github.laeva95.weatheralert.data.remote.GsonFactory;
 import io.github.laeva95.weatheralert.data.remote.HistoryApi;
@@ -21,12 +22,15 @@ import io.github.laeva95.weatheralert.data.remote.SubscriptionApi;
 import io.github.laeva95.weatheralert.data.remote.WeatherApi;
 import io.github.laeva95.weatheralert.data.repository.ApiExecutor;
 import io.github.laeva95.weatheralert.data.repository.AuthRepository;
+import io.github.laeva95.weatheralert.data.repository.DeviceRepository;
 import io.github.laeva95.weatheralert.data.repository.HistoryRepository;
 import io.github.laeva95.weatheralert.data.repository.MemberRepository;
 import io.github.laeva95.weatheralert.data.repository.PreferenceSettingsStorage;
 import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
 import io.github.laeva95.weatheralert.data.repository.SubscriptionRepository;
 import io.github.laeva95.weatheralert.data.repository.WeatherRepository;
+import io.github.laeva95.weatheralert.push.FirebasePushRegistration;
+import io.github.laeva95.weatheralert.push.PushRegistration;
 
 import java.time.Duration;
 
@@ -46,14 +50,17 @@ public final class AppContainer {
     public final SubscriptionRepository subscriptionRepository;
     public final HistoryRepository historyRepository;
     public final MemberRepository memberRepository;
+    public final DeviceRepository deviceRepository;
     public final MemberApi memberApi;
 
     public AppContainer(@NonNull Context context) {
-        this(BuildConfig.BASE_URL, new KeystoreTokenStorage(context), new PreferenceSettingsStorage(context));
+        this(BuildConfig.BASE_URL, new KeystoreTokenStorage(context), new PreferenceSettingsStorage(context),
+                new FirebasePushRegistration());
     }
 
-    /** 테스트에서는 가짜 서버 주소와 메모리 저장소를 넣는다. */
-    AppContainer(@NonNull String baseUrl, @NonNull TokenStorage storage, @NonNull SettingsStorage settings) {
+    /** 테스트에서는 가짜 서버 주소, 메모리 저장소, 가짜 푸시를 넣는다. */
+    AppContainer(@NonNull String baseUrl, @NonNull TokenStorage storage, @NonNull SettingsStorage settings,
+                 @NonNull PushRegistration push) {
         Gson gson = GsonFactory.create();
         ApiErrorParser errorParser = new ApiErrorParser(gson);
         ApiExecutor executor = new ApiExecutor(errorParser);
@@ -80,7 +87,8 @@ public final class AppContainer {
                 .build();
         Retrofit api = retrofit(baseUrl, apiClient, gson);
 
-        authRepository = new AuthRepository(authApi, session, executor);
+        deviceRepository = new DeviceRepository(api.create(DeviceApi.class), session, settings, push, executor);
+        authRepository = new AuthRepository(authApi, session, deviceRepository, executor);
         weatherRepository = new WeatherRepository(api.create(WeatherApi.class), executor, settings);
         subscriptionRepository = new SubscriptionRepository(api.create(SubscriptionApi.class), executor);
         historyRepository = new HistoryRepository(api.create(HistoryApi.class), executor);
