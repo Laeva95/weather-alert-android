@@ -7,7 +7,9 @@ import static org.junit.Assert.assertSame;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.LiveData;
 
+import io.github.laeva95.weatheralert.FakeLocationSource;
 import io.github.laeva95.weatheralert.FakeWeatherApi;
+import io.github.laeva95.weatheralert.R;
 import io.github.laeva95.weatheralert.MemorySettingsStorage;
 import io.github.laeva95.weatheralert.data.Resource;
 import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
@@ -33,14 +35,17 @@ public class WeatherViewModelTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 13);
     private static final LocalDate TOMORROW = TODAY.plusDays(1);
-    private static final RegionResponse JONGNO = new RegionResponse(1, "서울특별시", "종로구", "서울특별시 종로구");
-    private static final RegionResponse BUSAN = new RegionResponse(3, "부산광역시", "중구", "부산광역시 중구");
+    private static final RegionResponse JONGNO =
+            new RegionResponse(1, "서울특별시", "종로구", "서울특별시 종로구", 37.5735, 126.9790);
+    private static final RegionResponse BUSAN =
+            new RegionResponse(3, "부산광역시", "중구", "부산광역시 중구", 35.1063, 129.0323);
 
     @Rule
     public final InstantTaskExecutorRule liveDataRule = new InstantTaskExecutorRule();
 
     private final FakeWeatherApi api = new FakeWeatherApi();
     private final MemorySettingsStorage settings = new MemorySettingsStorage();
+    private final FakeLocationSource location = new FakeLocationSource();
     private final MovableClock clock = new MovableClock(Instant.parse("2026-12-13T06:00:00Z")); // 서울 15시
 
     @Test
@@ -106,7 +111,8 @@ public class WeatherViewModelTest {
     @Test
     public void 같은_지역을_다시_고르면_아무것도_하지_않는다() {
         WeatherViewModel viewModel = loaded(TODAY);
-        viewModel.selectRegion(new RegionResponse(JONGNO.id, JONGNO.sido, JONGNO.sigungu, JONGNO.fullName));
+        viewModel.selectRegion(new RegionResponse(JONGNO.id, JONGNO.sido, JONGNO.sigungu, JONGNO.fullName,
+                JONGNO.latitude, JONGNO.longitude));
         assertEquals(1, api.dateCalls.size());
     }
 
@@ -318,9 +324,159 @@ public class WeatherViewModelTest {
         assertEquals(LocalDate.of(2026, 12, 15), target.date);
     }
 
+    @Test
+    public void 위치를_허용했으면_현재_위치의_지역만_불러온다() {
+        location.allowed = true;
+        settings.regionId = JONGNO.id;
+        WeatherViewModel viewModel = create();
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        assertEquals(0, api.dateCalls.size()); // 위치를 기다린다
+        assertEquals(Resource.Status.LOADING, viewModel.getDates().getValue().status);
+
+        location.found(35.158, 129.160); // 해운대
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+        assertEquals(1, api.dateCalls.size());
+        assertEquals(Long.valueOf(BUSAN.id), settings.regionId);
+        assertNull(viewModel.getLocationMessage().getValue());
+    }
+
+    @Test
+    public void 지역_목록보다_위치를_먼저_찾아도_된다() {
+        location.allowed = true;
+        WeatherViewModel viewModel = create();
+        location.found(35.158, 129.160);
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+        assertEquals(1, api.dateCalls.size());
+    }
+
+    @Test
+    public void 위치를_못_찾거나_해외면_마지막에_보던_지역을_보여_준다() {
+        location.allowed = true;
+        settings.regionId = BUSAN.id;
+        WeatherViewModel first = create();
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        location.notFound();
+        assertSame(BUSAN, first.getSelectedRegion().getValue());
+
+        WeatherViewModel abroad = create();
+        location.found(35.681, 139.767); // 도쿄
+        api.regionCalls.get(1).succeed(List.of(JONGNO, BUSAN));
+        assertSame(BUSAN, abroad.getSelectedRegion().getValue());
+        assertNull(abroad.getLocationMessage().getValue()); // 버튼을 누른 것이 아니면 안내하지 않는다
+    }
+
+    @Test
+    public void 위치보다_누른_알림이_먼저다() {
+        location.allowed = true;
+        WeatherViewModel viewModel = create();
+        viewModel.open(new WeatherTarget(BUSAN.id, TOMORROW));
+        location.found(37.566, 126.978); // 서울. 늦게 도착한 위치는 버린다
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+        assertEquals(1, api.dateCalls.size());
+    }
+
+    @Test
+    public void 알림을_아직_못_열었으면_돌아왔을_때도_위치로_바꾸지_않는다() {
+        location.allowed = true;
+        WeatherViewModel viewModel = create();
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        viewModel.open(new WeatherTarget(BUSAN.id, TOMORROW));
+        last(api.dateCalls).failToConnect();
+
+        clock.move(Duration.ofHours(1));
+        viewModel.refreshIfStale();
+        location.found(37.566, 126.978);
+
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+    }
+
+    @Test
+    public void 직접_고른_지역은_현재_위치로_바꾸지_않는다() {
+        location.allowed = true;
+        WeatherViewModel viewModel = create();
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        viewModel.selectRegion(BUSAN); // 위치를 찾는 중에 고름
+        location.found(37.566, 126.978);
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+
+        clock.move(Duration.ofHours(1));
+        viewModel.refreshIfStale();
+        assertEquals(1, location.requests.size());
+    }
+
+    @Test
+    public void 오랜만에_돌아왔을_때_이동했으면_새_위치의_지역을_보여_준다() {
+        location.allowed = true;
+        WeatherViewModel viewModel = create();
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        location.found(37.566, 126.978);
+        assertSame(JONGNO, viewModel.getSelectedRegion().getValue());
+
+        clock.move(Duration.ofHours(1));
+        viewModel.refreshIfStale();
+        location.found(35.158, 129.160);
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+    }
+
+    @Test
+    public void 권한을_방금_허용하면_현재_위치로_바꾼다() {
+        WeatherViewModel viewModel = loaded(TODAY);
+        viewModel.checkLocationAllowed();
+        assertEquals(0, location.requests.size());
+
+        location.allowed = true;
+        viewModel.checkLocationAllowed();
+        viewModel.checkLocationAllowed();
+        assertEquals(1, location.requests.size());
+        location.found(35.158, 129.160);
+        assertSame(BUSAN, viewModel.getSelectedRegion().getValue());
+    }
+
+    @Test
+    public void 현재_위치_버튼은_결과를_안내한다() {
+        location.allowed = true;
+        WeatherViewModel viewModel = create();
+        api.regionCalls.get(0).succeed(List.of(JONGNO, BUSAN));
+        viewModel.selectRegion(BUSAN);
+
+        viewModel.showCurrentLocation();
+        assertEquals(true, viewModel.getLocating().getValue());
+        location.found(37.566, 126.978);
+        assertEquals(false, viewModel.getLocating().getValue());
+        assertSame(JONGNO, viewModel.getSelectedRegion().getValue());
+        assertNull(viewModel.getLocationMessage().getValue()); // 지역이 바뀌는 것이 보이므로 안내하지 않는다
+
+        viewModel.showCurrentLocation();
+        location.found(37.566, 126.978);
+        assertMessage(R.string.location_already_shown, viewModel);
+
+        viewModel.showCurrentLocation();
+        location.notFound();
+        assertMessage(R.string.location_not_found, viewModel);
+
+        viewModel.showCurrentLocation();
+        location.found(35.681, 139.767);
+        assertMessage(R.string.location_no_region, viewModel);
+
+        location.turnedOn = false;
+        viewModel.showCurrentLocation();
+        assertMessage(R.string.location_turned_off, viewModel);
+        assertSame(JONGNO, viewModel.getSelectedRegion().getValue());
+    }
+
+    private static void assertMessage(int expected, WeatherViewModel viewModel) {
+        assertEquals(Integer.valueOf(expected), viewModel.getLocationMessage().getValue());
+        viewModel.onLocationMessageShown();
+    }
+
     private WeatherViewModel create() {
         return new WeatherViewModel(new WeatherRepository(api,
-                new ApiExecutor(new ApiErrorParser(GsonFactory.create())), settings), clock);
+                new ApiExecutor(new ApiErrorParser(GsonFactory.create())), settings), location, clock);
     }
 
     private WeatherViewModel loaded(LocalDate... dates) {

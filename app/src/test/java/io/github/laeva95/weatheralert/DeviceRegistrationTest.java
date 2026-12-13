@@ -46,7 +46,7 @@ public class DeviceRegistrationTest {
         webServer.setDispatcher(server);
         webServer.start();
         storage.saved = new TokenPair("access-1", "refresh-1");
-        app = new AppContainer(webServer.url("/").toString(), storage, settings, push);
+        app = new AppContainer(webServer.url("/").toString(), storage, settings, push, new FakeLocationSource());
     }
 
     @After

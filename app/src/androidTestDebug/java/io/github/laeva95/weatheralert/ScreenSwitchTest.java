@@ -33,6 +33,7 @@ import io.github.laeva95.weatheralert.data.auth.SessionManager;
 import io.github.laeva95.weatheralert.data.auth.SessionTestAccess;
 import io.github.laeva95.weatheralert.data.auth.TokenPair;
 import io.github.laeva95.weatheralert.data.auth.TokenStorage;
+import io.github.laeva95.weatheralert.data.location.LocationSource;
 import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
 import io.github.laeva95.weatheralert.push.PushRegistration;
 
@@ -40,6 +41,8 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.time.Duration;
 
 /** 로그인 상태에 따라 화면이 바뀌고, 화면이 다시 만들어져도 유지되는지 확인한다. 서버는 필요 없다. */
 @RunWith(AndroidJUnit4.class)
@@ -52,8 +55,10 @@ public class ScreenSwitchTest {
 
     @Before
     public void setUp() {
+        instrumentation.getUiAutomation().grantRuntimePermission(
+                instrumentation.getTargetContext().getPackageName(), Manifest.permission.ACCESS_COARSE_LOCATION);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // 로그인하면 묻는 알림 권한도 마찬가지
+            // 로그인하면 묻는 권한도 마찬가지
             instrumentation.getUiAutomation().grantRuntimePermission(
                     instrumentation.getTargetContext().getPackageName(), Manifest.permission.POST_NOTIFICATIONS);
         }
@@ -66,7 +71,7 @@ public class ScreenSwitchTest {
         originalContainer = app.getContainer();
         // http가 막힌 주소라 요청이 곧바로 실패한다. 켜져 있는 서버나 기기에 저장된 로그인에 영향을 주지 않는다.
         AppContainer container = new AppContainer("http://127.0.0.1/", new MemoryTokens(), new MemorySettings(),
-                new NoPush());
+                new NoPush(), new NoLocation());
         app.setContainer(container);
         session = container.session;
     }
@@ -315,6 +320,25 @@ public class ScreenSwitchTest {
 
         @Override
         public void setInstallationId(String installationId) {
+        }
+    }
+
+    /** 기기의 실제 위치에 따라 결과가 달라지지 않게 한다. */
+    private static final class NoLocation implements LocationSource {
+
+        @Override
+        public boolean isAllowed() {
+            return false;
+        }
+
+        @Override
+        public boolean isTurnedOn() {
+            return false;
+        }
+
+        @Override
+        public void find(@NonNull Duration timeout, @NonNull Callback callback) {
+            callback.onFound(null);
         }
     }
 

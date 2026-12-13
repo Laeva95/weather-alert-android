@@ -20,7 +20,7 @@ public class MainViewModel extends ViewModel {
     private final MutableLiveData<WeatherTarget> weatherTarget = new MutableLiveData<>();
     private boolean weatherTabPending;
     private boolean localNetworkPermissionAsked;
-    private boolean notificationPermissionAsked;
+    private boolean userPermissionsAsked;
 
     public MainViewModel(@NonNull AuthRepository authRepository, @NonNull DeviceRepository deviceRepository) {
         this.authRepository = authRepository;
@@ -73,10 +73,10 @@ public class MainViewModel extends ViewModel {
         return first;
     }
 
-    /** 알림 권한을 물어볼 차례인지. 위와 같다. */
-    public boolean takeNotificationPermissionTurn() {
-        boolean first = !notificationPermissionAsked;
-        notificationPermissionAsked = true;
+    /** 로그인한 뒤에 묻는 권한(알림, 위치)을 물어볼 차례인지. 위와 같다. */
+    public boolean takeUserPermissionsTurn() {
+        boolean first = !userPermissionsAsked;
+        userPermissionsAsked = true;
         return first;
     }
 }

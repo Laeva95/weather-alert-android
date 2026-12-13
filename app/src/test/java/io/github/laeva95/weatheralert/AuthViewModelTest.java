@@ -44,7 +44,7 @@ public class AuthViewModelTest {
         webServer.setDispatcher(server);
         webServer.start();
         app = new AppContainer(webServer.url("/").toString(), new MemoryTokenStorage(), new MemorySettingsStorage(),
-                new FakePushRegistration());
+                new FakePushRegistration(), new FakeLocationSource());
         login = new LoginViewModel(app.authRepository);
         signup = new SignupViewModel(app.authRepository);
     }

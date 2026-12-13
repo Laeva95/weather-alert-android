@@ -4,6 +4,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 13부터 알림을 보여 주려면 필요하다. 사용자에게 따로 물어본다 (MainActivity). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 현재 위치의 날씨를 먼저 보여 주는 데 쓴다. 시/군/구만 알면 되므로 정확한 위치는 요청하지 않는다. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- 위치 기능이 없는 기기에도 설치할 수 있다 -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <application
         android:name=".WeatherAlertApp"

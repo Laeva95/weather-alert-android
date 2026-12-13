@@ -1,15 +1,23 @@
 package io.github.laeva95.weatheralert.ui.weather;
 
+import android.Manifest;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
 import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.snackbar.Snackbar;
 
 import io.github.laeva95.weatheralert.MainActivity;
 import io.github.laeva95.weatheralert.MainViewModel;
@@ -32,10 +40,21 @@ public class WeatherFragment extends Fragment implements RegionPickerDialog.Host
     private FragmentWeatherBinding binding;
     private WeatherViewModel viewModel;
 
+    /** 현재 위치 버튼을 눌렀는데 권한이 없을 때 묻는다. 이미 여러 번 거부했으면 창이 뜨지 않고 곧바로 거부로 온다. */
+    private final ActivityResultLauncher<String> locationPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    viewModel.showCurrentLocation();
+                } else {
+                    showLocationNotAllowed();
+                }
+            });
+
     /** 하루치 화면들도 같은 ViewModel을 쓰도록 만드는 방법을 한 곳에 둔다. */
     static WeatherViewModel viewModelOf(@NonNull Fragment weatherFragment) {
         return ViewModels.get(weatherFragment, weatherFragment.requireContext(), WeatherViewModel.class,
-                app -> new WeatherViewModel(app.weatherRepository, Clock.system(ZoneId.of("Asia/Seoul"))));
+                app -> new WeatherViewModel(app.weatherRepository, app.locationSource,
+                        Clock.system(ZoneId.of("Asia/Seoul"))));
     }
 
     @Nullable
@@ -50,6 +69,7 @@ public class WeatherFragment extends Fragment implements RegionPickerDialog.Host
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         viewModel = viewModelOf(this);
         setUpRegion();
+        setUpLocation();
         setUpDates();
         setUpNotification();
     }
@@ -60,10 +80,43 @@ public class WeatherFragment extends Fragment implements RegionPickerDialog.Host
         viewModel.refreshIfStale();
     }
 
+    /** 권한 창이 닫히거나 설정에서 돌아왔을 때도 불린다. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        viewModel.checkLocationAllowed();
+    }
+
     private void setUpRegion() {
         binding.region.setOnClickListener(v -> RegionPickerDialog.open(this));
         viewModel.getSelectedRegion().observe(getViewLifecycleOwner(), (RegionResponse region) ->
                 binding.region.setText(region.fullName));
+    }
+
+    private void setUpLocation() {
+        binding.currentLocation.setOnClickListener(v -> {
+            if (viewModel.isLocationAllowed()) {
+                viewModel.showCurrentLocation();
+            } else {
+                locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION);
+            }
+        });
+        viewModel.getLocating().observe(getViewLifecycleOwner(), locating ->
+                binding.currentLocation.setEnabled(!locating));
+        viewModel.getLocationMessage().observe(getViewLifecycleOwner(), message -> {
+            if (message != null) {
+                Snackbar.make(binding.getRoot(), message, Snackbar.LENGTH_LONG).show();
+                viewModel.onLocationMessageShown();
+            }
+        });
+    }
+
+    private void showLocationNotAllowed() {
+        Snackbar.make(requireView(), R.string.location_not_allowed, Snackbar.LENGTH_LONG)
+                .setAction(R.string.action_open_settings, v -> startActivity(
+                        new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", requireContext().getPackageName(), null))))
+                .show();
     }
 
     @NonNull

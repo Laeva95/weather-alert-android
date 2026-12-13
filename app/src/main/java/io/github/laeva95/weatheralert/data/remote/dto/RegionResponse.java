@@ -10,11 +10,16 @@ public final class RegionResponse {
     public final String sigungu;
     /** 화면에 보여 줄 전체 이름 */
     public final String fullName;
+    /** 지역을 대표하는 지점. 현재 위치에서 가까운 지역을 찾는 데 쓴다. */
+    public final double latitude;
+    public final double longitude;
 
-    public RegionResponse(long id, String sido, String sigungu, String fullName) {
+    public RegionResponse(long id, String sido, String sigungu, String fullName, double latitude, double longitude) {
         this.id = id;
         this.sido = sido;
         this.sigungu = sigungu;
         this.fullName = fullName;
+        this.latitude = latitude;
+        this.longitude = longitude;
     }
 }

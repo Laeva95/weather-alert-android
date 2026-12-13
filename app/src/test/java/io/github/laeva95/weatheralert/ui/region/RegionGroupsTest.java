@@ -17,7 +17,7 @@ public class RegionGroupsTest {
     private static final RegionResponse JONGNO = region(1, "서울특별시", "종로구");
     private static final RegionResponse PALDAL = region(9, "경기도", "수원시 팔달구");
     private static final RegionResponse SEJONG =
-            new RegionResponse(50, "세종특별자치시", "세종특별자치시", "세종특별자치시");
+            new RegionResponse(50, "세종특별자치시", "세종특별자치시", "세종특별자치시", 0, 0);
 
     @Test
     public void 서버가_준_순서를_유지한다() {
@@ -54,6 +54,6 @@ public class RegionGroupsTest {
     }
 
     private static RegionResponse region(long id, String sido, String sigungu) {
-        return new RegionResponse(id, sido, sigungu, sido + " " + sigungu);
+        return new RegionResponse(id, sido, sigungu, sido + " " + sigungu, 0, 0);
     }
 }

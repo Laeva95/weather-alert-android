@@ -51,7 +51,7 @@ public class AuthFlowTest {
         webServer.start();
         storage.saved = new TokenPair("access-1", "refresh-1");
         app = new AppContainer(webServer.url("/").toString(), storage, new MemorySettingsStorage(),
-                new FakePushRegistration());
+                new FakePushRegistration(), new FakeLocationSource());
     }
 
     @After
@@ -227,7 +227,7 @@ public class AuthFlowTest {
         storage.saved = null;
         assertEquals(SessionState.LOGGED_OUT,
                 new AppContainer(webServer.url("/").toString(), storage, new MemorySettingsStorage(),
-                        new FakePushRegistration()).session.getState().getValue());
+                        new FakePushRegistration(), new FakeLocationSource()).session.getState().getValue());
     }
 
     @Test

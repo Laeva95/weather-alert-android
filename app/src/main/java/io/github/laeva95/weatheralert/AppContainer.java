@@ -13,6 +13,8 @@ import io.github.laeva95.weatheralert.data.auth.TokenAuthenticator;
 import io.github.laeva95.weatheralert.data.auth.TokenStorage;
 import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
 import io.github.laeva95.weatheralert.data.remote.AuthApi;
+import io.github.laeva95.weatheralert.data.location.AndroidLocationSource;
+import io.github.laeva95.weatheralert.data.location.LocationSource;
 import io.github.laeva95.weatheralert.data.remote.DeviceApi;
 import io.github.laeva95.weatheralert.data.remote.ErrorLogInterceptor;
 import io.github.laeva95.weatheralert.data.remote.GsonFactory;
@@ -52,15 +54,17 @@ public final class AppContainer {
     public final MemberRepository memberRepository;
     public final DeviceRepository deviceRepository;
     public final MemberApi memberApi;
+    public final LocationSource locationSource;
 
     public AppContainer(@NonNull Context context) {
         this(BuildConfig.BASE_URL, new KeystoreTokenStorage(context), new PreferenceSettingsStorage(context),
-                new FirebasePushRegistration());
+                new FirebasePushRegistration(), new AndroidLocationSource(context));
     }
 
-    /** 테스트에서는 가짜 서버 주소, 메모리 저장소, 가짜 푸시를 넣는다. */
+    /** 테스트에서는 가짜 서버 주소, 메모리 저장소, 가짜 푸시와 위치를 넣는다. */
     AppContainer(@NonNull String baseUrl, @NonNull TokenStorage storage, @NonNull SettingsStorage settings,
-                 @NonNull PushRegistration push) {
+                 @NonNull PushRegistration push, @NonNull LocationSource locationSource) {
+        this.locationSource = locationSource;
         Gson gson = GsonFactory.create();
         ApiErrorParser errorParser = new ApiErrorParser(gson);
         ApiExecutor executor = new ApiExecutor(errorParser);

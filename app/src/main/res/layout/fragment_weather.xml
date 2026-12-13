@@ -15,23 +15,40 @@
         android:orientation="vertical"
         android:paddingHorizontal="16dp">
 
-        <com.google.android.material.textfield.TextInputLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/label_region">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <!-- 글자를 직접 쓰지 않고, 누르면 지역 선택 창이 열린다 -->
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/region"
-                android:layout_width="match_parent"
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:clickable="true"
-                android:cursorVisible="false"
-                android:drawableEnd="@drawable/ic_arrow_drop_down"
-                android:focusable="false"
-                android:importantForAutofill="no"
-                android:inputType="none" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_weight="1"
+                android:hint="@string/label_region">
+
+                <!-- 글자를 직접 쓰지 않고, 누르면 지역 선택 창이 열린다 -->
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/region"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:cursorVisible="false"
+                    android:drawableEnd="@drawable/ic_arrow_drop_down"
+                    android:focusable="false"
+                    android:importantForAutofill="no"
+                    android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/currentLocation"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/action_current_location"
+                app:icon="@drawable/ic_my_location" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/dateBar"

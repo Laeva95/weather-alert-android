@@ -43,7 +43,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * 권한을 묻는 창. 거부해도 앱은 그대로 쓸 수 있다.
-     * 알림을 거부하면 푸시가 보이지 않고, 로컬 네트워크(debug만)를 거부하면 PC 서버 연결이 시간 초과로 실패한다.
+     * 알림을 거부하면 푸시가 보이지 않고, 위치를 거부하면 마지막에 보던 지역으로 시작하고, 로컬 네트워크(debug만)를 거부하면 PC 서버 연결이 시간 초과로 실패한다.
      */
     private final ActivityResultLauncher<String[]> permissions =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), granted -> { });
@@ -193,8 +193,9 @@ public class MainActivity extends AppCompatActivity {
             addLocalNetworkPermissionForDebug(needed);
         }
         // 왜 묻는지 알 수 있도록 로그인한 뒤에 묻는다.
-        if (state == SessionState.LOGGED_IN && viewModel.takeNotificationPermissionTurn()) {
+        if (state == SessionState.LOGGED_IN && viewModel.takeUserPermissionsTurn()) {
             addNotificationPermission(needed);
+            addIfNotDenied(Manifest.permission.ACCESS_COARSE_LOCATION, needed);
         }
         if (!needed.isEmpty()) {
             permissions.launch(needed.toArray(new String[0]));
@@ -209,12 +210,17 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /** Android 13부터 알림을 보여 주려면 필요하다. 이미 거부했다면 앱을 켤 때마다 다시 묻지 않는다. */
+    /** Android 13부터 알림을 보여 주려면 필요하다. */
     private void addNotificationPermission(List<String> needed) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && !isGranted(Manifest.permission.POST_NOTIFICATIONS)
-                && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-            needed.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            addIfNotDenied(Manifest.permission.POST_NOTIFICATIONS, needed);
+        }
+    }
+
+    /** 이미 거부한 권한은 앱을 켤 때마다 다시 묻지 않는다. */
+    private void addIfNotDenied(String permission, List<String> needed) {
+        if (!isGranted(permission) && !shouldShowRequestPermissionRationale(permission)) {
+            needed.add(permission);
         }
     }
 

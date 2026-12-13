@@ -120,11 +120,11 @@ public class RegionPickerDialogTest {
         @Override
         public LiveData<List<RegionResponse>> getRegions() {
             return new MutableLiveData<>(List.of(
-                    new RegionResponse(2, SEOUL, "강남구", "서울특별시 강남구"),
-                    new RegionResponse(1, SEOUL, "종로구", "서울특별시 종로구"),
-                    new RegionResponse(8, GYEONGGI, "수원시 장안구", "경기도 수원시 장안구"),
-                    new RegionResponse(9, GYEONGGI, "수원시 팔달구", "경기도 수원시 팔달구"),
-                    new RegionResponse(50, SEJONG, SEJONG, SEJONG)));
+                    new RegionResponse(2, SEOUL, "강남구", "서울특별시 강남구", 0, 0),
+                    new RegionResponse(1, SEOUL, "종로구", "서울특별시 종로구", 0, 0),
+                    new RegionResponse(8, GYEONGGI, "수원시 장안구", "경기도 수원시 장안구", 0, 0),
+                    new RegionResponse(9, GYEONGGI, "수원시 팔달구", "경기도 수원시 팔달구", 0, 0),
+                    new RegionResponse(50, SEJONG, SEJONG, SEJONG, 0, 0)));
         }
 
         @Nullable
