@@ -91,6 +91,8 @@ io.github.laeva95.weatheralert
 - 로그아웃은 기기 해제(최대 3초) → 토큰 삭제 → 서버에 토큰 폐기 순서다. 해제가 실패해도 로그아웃한다.
 - `FirebaseMessaging`은 `FirebasePushRegistration`에서 배경 스레드로만 부른다. 화면 스레드에서 부르면 앱이 종료될 수 있다.
 - 알림 채널 id `weather_alert`는 서버와 약속한 값이다. 채널의 중요도와 소리는 한 번 만들면 코드로 바꿀 수 없다.
+- 푸시 `data`의 `regionId`, `forecastDate`는 서버와 약속한 이름이다. `WeatherTarget`에서만 읽는다. 날짜까지 불러온 뒤에 열었다고 처리해야, 로그인이 풀렸을 때 다시 로그인한 뒤 이어서 열 수 있다.
+- 직접 만드는 알림의 `PendingIntent`는 알림마다 번호를 다르게 한다. 같으면 나중 알림이 앞 알림의 지역을 연다.
 - FID는 로그에 남기지 않는다.
 
 ## 7. 오류 처리 규칙
