@@ -65,6 +65,7 @@ io.github.laeva95.weatheralert
 ├── push              # FCM 등록, 푸시 받기, 알림 표시
 └── ui
     ├── auth          # 로그인, 회원가입
+    ├── region        # 지역 선택 창 (시/도 → 시/군/구)
     ├── weather       # 날씨
     ├── subscription  # 내 알림
     └── history       # 발송 이력

@@ -55,6 +55,7 @@ io.github.laeva95.weatheralert
 ├── push              # FCM 등록, 푸시 받기, 알림 표시
 └── ui
     ├── auth          # 로그인, 회원가입
+    ├── region        # 지역 선택 창 (시/도 → 시/군/구)
     ├── weather       # 날씨
     ├── subscription  # 내 알림 목록, 등록/수정
     └── history       # 발송 이력
@@ -73,6 +74,7 @@ io.github.laeva95.weatheralert
 11. 입력 화면의 오류는 `FormErrors`로 보여 준다. 칸 이름은 서버 `errors`의 `field`와 같게 쓴다.
 12. 하단 탭은 `bottom_nav.xml`에 있는 화면에서만 보인다. 탭에서 더 들어간 화면은 뒤로 가기 화살표를 쓴다.
 13. 나눠서 불러오는 목록은 `HistoryViewModel`의 방식을 따른다. 다음 페이지가 실패하면 목록은 두고 맨 아래 줄에만 오류를 보여 주며, 스크롤만으로 다시 요청하지 않는다.
+14. 지역은 `RegionPickerDialog` 하나로 고른다. 여는 화면이 `Host`를 구현한다. 저장은 항상 `id`로 하고, 화면에는 `fullName`을 쓴다 (이름은 행정구역 개편으로 바뀔 수 있다).
 
 ## 5. 인증 규칙
 
