@@ -20,10 +20,12 @@ import android.Manifest;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.os.Build;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.espresso.NoMatchingViewException;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -250,10 +252,26 @@ public class ScreenSwitchTest {
     }
 
     private void assertTab(int message) {
-        instrumentation.waitForIdleSync();
-        onView(withText(message)).check(matches(isDisplayed()));
+        waitUntilDisplayed(message);
         onView(withId(R.id.bottomNav)).check(matches(isDisplayed()));
         onView(withId(R.id.login)).check(doesNotExist());
+    }
+
+    /** 알림을 누르면 화면을 다시 불러온다. 그동안은 문구가 숨겨져 있으므로 잠깐 기다린다. */
+    private void waitUntilDisplayed(int message) {
+        long deadline = SystemClock.uptimeMillis() + 5_000;
+        while (true) {
+            instrumentation.waitForIdleSync();
+            try {
+                onView(withText(message)).check(matches(isDisplayed()));
+                return;
+            } catch (NoMatchingViewException | AssertionError e) {
+                if (SystemClock.uptimeMillis() > deadline) {
+                    throw e;
+                }
+                SystemClock.sleep(100);
+            }
+        }
     }
 
     private static final class MemoryTokens implements TokenStorage {
