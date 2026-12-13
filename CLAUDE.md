@@ -100,4 +100,5 @@ io.github.laeva95.weatheralert
 - 인증 흐름을 바꾸면 `AuthFlowTest`(동시 재발급, 로그아웃 경합 등)에 경우를 추가한다.
 - ViewModel 테스트는 `FakeCall`로 응답 순서를 직접 정한다 (늦게 온 응답, 연달아 누르기 등).
 - 화면 기기 테스트(`ScreenSwitchTest`)는 서버에 닿지 않는 `AppContainer`로 바꿔 끼워 실행한다. 켜 둔 서버와 저장된 로그인에 영향을 주지 않기 위해서다.
+- release 설정이나 라이브러리를 바꾸면 서명한 release APK를 설치해 직접 실행해 본다. 빌드가 성공해도 실행할 때 종료될 수 있다 (`docs/PLAN.md`의 R8 항목).
 - 에뮬레이터가 여러 개 켜져 있으면 `ANDROID_SERIAL` 환경 변수로 대상을 정한다. 정하지 않으면 모든 기기에서 실행된다.
