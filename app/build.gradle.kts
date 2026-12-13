@@ -25,9 +25,10 @@ android {
         }
         release {
             buildConfigField("String", "BASE_URL", "\"https://myweather-test.duckdns.org/\"")
+            // 코드 최적화(R8)를 끈다. 일부 패키지에만 적용하는 기본 설정에서는 앱이 켜지자마자 종료된다(IllegalAccessError).
+            // 다시 켤 때는 release APK를 설치해서 모든 화면을 확인해야 한다. 빌드 성공만으로는 알 수 없다.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
         }
     }
