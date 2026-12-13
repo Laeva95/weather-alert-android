@@ -69,6 +69,8 @@ io.github.laeva95.weatheralert
 8. 색은 직접 쓰지 않고 테마의 역할(`?attr/colorPrimary` 등)로 쓴다. 문구는 `strings.xml`에 둔다.
 9. 서버에서 불러오는 화면은 `view_load_state.xml`과 `LoadState`로 로딩/오류/다시 시도를 똑같이 보여 준다.
 10. 조건(지역 등)을 바꿔 다시 불러오는 ViewModel은 늦게 도착한 이전 응답을 버린다 (`WeatherViewModel`의 `loadId`).
+11. 입력 화면의 오류는 `FormErrors`로 보여 준다. 칸 이름은 서버 `errors`의 `field`와 같게 쓴다.
+12. 하단 탭은 `bottom_nav.xml`에 있는 화면에서만 보인다. 탭에서 더 들어간 화면은 뒤로 가기 화살표를 쓴다.
 
 ## 5. 인증 규칙
 
@@ -95,5 +97,6 @@ io.github.laeva95.weatheralert
 | 실제 서버 연결 | 기기 테스트 명령 뒤에 `"-Pandroid.testInstrumentationRunnerArguments.liveServer=true"` | 에뮬레이터 + PC 서버(8080). **서버 DB에 테스트 회원이 생긴다** |
 
 - 인증 흐름을 바꾸면 `AuthFlowTest`(동시 재발급, 로그아웃 경합 등)에 경우를 추가한다.
+- ViewModel 테스트는 `FakeCall`로 응답 순서를 직접 정한다 (늦게 온 응답, 연달아 누르기 등).
 - 화면 기기 테스트(`ScreenSwitchTest`)는 서버에 닿지 않는 `AppContainer`로 바꿔 끼워 실행한다. 켜 둔 서버와 저장된 로그인에 영향을 주지 않기 위해서다.
 - 에뮬레이터가 여러 개 켜져 있으면 `ANDROID_SERIAL` 환경 변수로 대상을 정한다. 정하지 않으면 모든 기기에서 실행된다.
