@@ -28,6 +28,12 @@ class FakeServer extends Dispatcher {
     volatile MockResponse memberOverride;
     /** 재발급 응답을 보내기 직전에 실행 */
     volatile Runnable beforeRefreshResponse = () -> { };
+    /** 값이 있으면 로그인 요청에 이 응답을 보낸다. */
+    volatile MockResponse loginOverride;
+    /** 값이 있으면 회원가입 요청에 이 응답을 보낸다. */
+    volatile MockResponse signupOverride;
+    final AtomicInteger signupCalls = new AtomicInteger();
+    final AtomicInteger loginCalls = new AtomicInteger();
     volatile String lastAuthorizationOnAuthApi;
 
     @Override
@@ -37,7 +43,14 @@ class FakeServer extends Dispatcher {
             lastAuthorizationOnAuthApi = authorization;
         }
         switch (request.getTarget()) {
+            case "/api/v1/auth/signup":
+                signupCalls.incrementAndGet();
+                return signupOverride != null ? signupOverride : json(201, MEMBER);
             case "/api/v1/auth/login":
+                loginCalls.incrementAndGet();
+                if (loginOverride != null) {
+                    return loginOverride;
+                }
                 return request.getBody().utf8().contains("\"password123\"")
                         ? json(200, tokens(generation))
                         : problem(401, "INVALID_CREDENTIALS");

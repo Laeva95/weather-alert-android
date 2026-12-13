@@ -15,13 +15,14 @@ import androidx.lifecycle.MutableLiveData;
 public final class SessionManager {
 
     private final TokenStorage storage;
-    private final MutableLiveData<SessionState> state = new MutableLiveData<>();
+    private final MutableLiveData<SessionState> state;
     private volatile TokenPair tokens;
 
     public SessionManager(@NonNull TokenStorage storage) {
         this.storage = storage;
         tokens = storage.load();
-        state.postValue(tokens == null ? SessionState.LOGGED_OUT : SessionState.LOGGED_IN);
+        // 첫 화면을 정할 때 바로 읽을 수 있도록 초깃값은 생성자로 넣는다 (postValue는 조금 뒤에 반영된다).
+        state = new MutableLiveData<>(tokens == null ? SessionState.LOGGED_OUT : SessionState.LOGGED_IN);
     }
 
     /** 현재 토큰. 로그인하지 않았으면 null */

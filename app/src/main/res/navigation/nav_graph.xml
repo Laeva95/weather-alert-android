@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    앱의 화면 지도. 로그인 전 화면(auth)과 로그인 후 화면(main) 두 묶음으로 나눈다.
+    어느 묶음에서 시작할지는 로그인 상태에 따라 MainActivity가 정한다.
+-->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/graph_auth">
+
+    <navigation
+        android:id="@+id/graph_auth"
+        app:startDestination="@id/loginFragment">
+        <fragment
+            android:id="@+id/loginFragment"
+            android:name="io.github.laeva95.weatheralert.ui.auth.LoginFragment"
+            android:label="@string/title_login"
+            tools:layout="@layout/fragment_login" />
+        <fragment
+            android:id="@+id/signupFragment"
+            android:name="io.github.laeva95.weatheralert.ui.auth.SignupFragment"
+            android:label="@string/title_signup"
+            tools:layout="@layout/fragment_signup" />
+    </navigation>
+
+    <navigation
+        android:id="@+id/graph_main"
+        app:startDestination="@id/weatherFragment">
+        <fragment
+            android:id="@+id/weatherFragment"
+            android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"
+            android:label="@string/title_weather">
+            <argument
+                android:name="message"
+                android:defaultValue="@string/placeholder_weather"
+                app:argType="reference" />
+        </fragment>
+        <fragment
+            android:id="@+id/subscriptionsFragment"
+            android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"
+            android:label="@string/title_subscriptions">
+            <argument
+                android:name="message"
+                android:defaultValue="@string/placeholder_subscriptions"
+                app:argType="reference" />
+        </fragment>
+        <fragment
+            android:id="@+id/historyFragment"
+            android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"
+            android:label="@string/title_history">
+            <argument
+                android:name="message"
+                android:defaultValue="@string/placeholder_history"
+                app:argType="reference" />
+        </fragment>
+    </navigation>
+</navigation>

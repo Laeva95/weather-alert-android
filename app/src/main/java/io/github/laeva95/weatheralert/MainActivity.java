@@ -4,42 +4,131 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.IdRes;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
+import androidx.navigation.NavGraph;
+import androidx.navigation.NavOptions;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.navigation.ui.AppBarConfiguration;
+import androidx.navigation.ui.NavigationUI;
 
+import io.github.laeva95.weatheralert.data.auth.SessionState;
 import io.github.laeva95.weatheralert.databinding.ActivityMainBinding;
+import io.github.laeva95.weatheralert.ui.ViewModels;
 
+/**
+ * 앱의 유일한 Activity. 상단바와 하단 탭을 들고 있고, 가운데 화면(Fragment)만 바뀐다.
+ * 로그인 상태를 지켜보다가 로그인 화면 묶음과 메인 화면 묶음을 바꿔 준다.
+ * 그래서 각 화면은 로그인/로그아웃 뒤에 어디로 갈지 신경 쓰지 않아도 된다.
+ */
 public class MainActivity extends AppCompatActivity {
 
     /** 거부해도 앱은 켜진다. 대신 debug에서 PC 서버 연결이 시간 초과로 실패한다. */
     private final ActivityResultLauncher<String> localNetworkPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> { });
 
+    private ActivityMainBinding binding;
+    private NavController navController;
+    /** 지금 보여 주는 화면 묶음 (graph_auth 또는 graph_main). 0이면 아직 정하지 않음 */
+    @IdRes
+    private int currentGraph;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        applyInsets();
 
-        // 1단계 확인용: 빌드 종류에 맞는 서버 주소가 들어갔는지 보여 준다.
-        binding.serverAddress.setText(getString(R.string.server_address, BuildConfig.BASE_URL));
+        MainViewModel viewModel = ViewModels.get(this, this, MainViewModel.class,
+                container -> new MainViewModel(container.authRepository));
+        NavHostFragment navHost = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.navHost);
+        navController = navHost.getNavController();
+
+        // 화면이 그려지기 전에 시작 화면을 정해야 로그인 화면이 잠깐 보였다 사라지지 않는다.
+        showScreensFor(viewModel.getSessionState().getValue());
+        setUpBars(viewModel);
+        viewModel.getSessionState().observe(this, this::showScreensFor);
 
         if (savedInstanceState == null) {
             requestLocalNetworkPermissionForDebug();
         }
+    }
+
+    private void showScreensFor(SessionState state) {
+        int target = state == SessionState.LOGGED_IN ? R.id.graph_main : R.id.graph_auth;
+        if (target == currentGraph) {
+            return;
+        }
+        currentGraph = target;
+        // 시작 화면이 다른 새 지도로 바꾸면 이전 화면과 탭에 남은 데이터까지 모두 지워진다.
+        // 다른 사람이 로그인했을 때 앞사람의 화면이 보이지 않는다.
+        NavGraph graph = navController.getNavInflater().inflate(R.navigation.nav_graph);
+        graph.setStartDestination(target);
+        navController.setGraph(graph, null);
+
+        // 화면이 다시 만들어질 때는 setGraph가 보던 화면을 복원한다. 그사이 로그인이 풀렸다면 맞는 묶음으로 옮긴다.
+        if (!isInside(navController.getCurrentDestination(), target)) {
+            navController.navigate(target, null,
+                    new NavOptions.Builder().setPopUpTo(R.id.nav_graph, true).build());
+        }
+    }
+
+    private void setUpBars(MainViewModel viewModel) {
+        // 여기 적은 화면에는 뒤로 가기 화살표를 보이지 않는다.
+        AppBarConfiguration topLevel = new AppBarConfiguration.Builder(
+                R.id.loginFragment, R.id.weatherFragment, R.id.subscriptionsFragment, R.id.historyFragment).build();
+        NavigationUI.setupWithNavController(binding.toolbar, navController, topLevel);
+        NavigationUI.setupWithNavController(binding.bottomNav, navController);
+        binding.toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_logout) {
+                viewModel.logout();
+                return true;
+            }
+            return false;
+        });
+        navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            boolean loggedIn = isInside(destination, R.id.graph_main);
+            binding.bottomNav.setVisibility(loggedIn ? View.VISIBLE : View.GONE);
+            binding.toolbar.getMenu().findItem(R.id.action_logout).setVisible(loggedIn);
+            // 로그인 화면은 자체 제목이 있다.
+            binding.toolbar.setVisibility(destination.getId() == R.id.loginFragment ? View.GONE : View.VISIBLE);
+            ViewCompat.requestApplyInsets(binding.main); // 하단 탭 유무에 따라 아래 여백이 달라진다
+        });
+    }
+
+    private static boolean isInside(NavDestination destination, @IdRes int graphId) {
+        for (NavDestination d = destination; d != null; d = d.getParent()) {
+            if (d.getId() == graphId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 상태바, 내비게이션 바, 키보드에 내용이 가리지 않게 여백을 준다. */
+    private void applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.main, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            // 하단 탭은 내비게이션 바 여백을 스스로 처리한다.
+            int bottomBar = binding.bottomNav.getVisibility() == View.VISIBLE ? 0 : bars.bottom;
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bottomBar, keyboard.bottom));
+            return windowInsets;
+        });
     }
 
     /** debug에서만: Android 17부터 에뮬레이터 → 내 PC(10.0.2.2) 연결에 필요한 권한을 요청한다. */
