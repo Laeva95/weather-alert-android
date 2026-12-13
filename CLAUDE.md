@@ -64,6 +64,9 @@ io.github.laeva95.weatheralert
 3. 성공/실패/로딩은 공통 결과 타입 `Resource<T>`로 전달한다. Retrofit 호출은 `ApiExecutor`를 거친다.
 4. 앱에 하나만 필요한 객체(API, Repository 등)는 `AppContainer`에서 만들어 연결한다. 별도 DI 라이브러리는 쓰지 않는다.
 5. 로그인 상태는 `SessionManager`의 LiveData(`SessionState`) 하나로 판단한다. 토큰도 여기서만 바꾼다.
+6. 로그인 전후의 화면 전환은 `MainActivity`만 한다. 각 화면은 로그인/로그아웃 뒤의 이동을 처리하지 않는다.
+7. ViewModel은 `ViewModels.get(...)`으로 만든다. 화면 id와 하단 탭 메뉴 id는 같아야 한다 (`nav_graph.xml`, `bottom_nav.xml`).
+8. 색은 직접 쓰지 않고 테마의 역할(`?attr/colorPrimary` 등)로 쓴다. 문구는 `strings.xml`에 둔다.
 
 ## 5. 인증 규칙
 
