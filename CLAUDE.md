@@ -1,4 +1,3 @@
-| 푸시 | FCM (firebase-messaging), Firebase Installation ID(FID) 방식 |
 # 날씨 알림 안드로이드 앱 (weather-alert/android)
 
 `../server`(Spring Boot)의 REST API를 쓰는 안드로이드 앱입니다. **학습용 프로젝트**입니다.
@@ -29,6 +28,7 @@
 | 화면 | XML + ViewBinding, Material 3, 단일 Activity + Fragment + Navigation |
 | 구조 | MVVM: ViewModel + LiveData, Repository |
 | 네트워크 | Retrofit + OkHttp + Gson |
+| 푸시 | FCM (firebase-messaging), Firebase Installation ID(FID) 방식 |
 | 날짜 | `java.time` (minSdk 26이라 그대로 사용 가능) |
 | 테스트 | JUnit 4, MockWebServer |
 
@@ -50,6 +50,7 @@ io.github.laeva95.weatheralert
 ├── data
 │   ├── remote        # Retrofit API 인터페이스, 요청/응답 DTO
 │   ├── auth          # 토큰 저장, 헤더 추가(Interceptor), 재발급(Authenticator)
+│   ├── location      # 현재 위치 찾기, 가장 가까운 지역 계산
 │   ├── error         # ProblemDetail → 사용자 메시지
 │   └── repository    # 화면이 쓰는 데이터 창구
 ├── push              # FCM 등록, 푸시 받기, 알림 표시
@@ -75,6 +76,8 @@ io.github.laeva95.weatheralert
 12. 하단 탭은 `bottom_nav.xml`에 있는 화면에서만 보인다. 탭에서 더 들어간 화면은 뒤로 가기 화살표를 쓴다.
 13. 나눠서 불러오는 목록은 `HistoryViewModel`의 방식을 따른다. 다음 페이지가 실패하면 목록은 두고 맨 아래 줄에만 오류를 보여 주며, 스크롤만으로 다시 요청하지 않는다.
 14. 지역은 `RegionPickerDialog` 하나로 고른다. 여는 화면이 `Host`를 구현한다. 저장은 항상 `id`로 하고, 화면에는 `fullName`을 쓴다 (이름은 행정구역 개편으로 바뀔 수 있다).
+15. 날씨 화면이 보여 줄 지역의 우선순위는 누른 알림 → 직접 고른 지역 → 현재 위치 → 마지막에 보던 지역이다. `WeatherViewModel`에서만 정하고, 바꾸면 `WeatherViewModelTest`에 경우를 추가한다.
+16. 위치는 대략적인 위치 권한만 쓴다. 좌표는 휴대폰 안에서 가까운 지역을 찾는 데만 쓰고 서버로 보내거나, 저장하거나, 로그에 남기지 않는다.
 
 ## 5. 인증 규칙
 
