@@ -35,6 +35,10 @@ android {
         buildConfig = true // BuildConfig.BASE_URL 생성
         viewBinding = true // findViewById 대신 타입이 있는 화면 클래스 생성
     }
+    testOptions {
+        // PC에서 도는 단위 테스트에는 안드로이드가 없다. Log 같은 호출이 예외 대신 기본값을 돌려주게 한다.
+        unitTests.isReturnDefaultValues = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -46,7 +50,13 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
+    implementation(libs.lifecycle.livedata) // 로그인 상태를 화면이 관찰
+    implementation(libs.retrofit) // 인터페이스 선언만으로 API 호출
+    implementation(libs.retrofit.converter.gson) // JSON ↔ 자바 객체
+    implementation(libs.okhttp) // Interceptor, Authenticator를 직접 사용
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver) // 테스트용 가짜 서버
+    testImplementation(libs.arch.core.testing) // LiveData를 테스트에서 바로 실행
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
 }

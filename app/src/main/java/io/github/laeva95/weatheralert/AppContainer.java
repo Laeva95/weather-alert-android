@@ -1,0 +1,80 @@
+package io.github.laeva95.weatheralert;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+
+import com.google.gson.Gson;
+
+import io.github.laeva95.weatheralert.data.auth.AuthInterceptor;
+import io.github.laeva95.weatheralert.data.auth.KeystoreTokenStorage;
+import io.github.laeva95.weatheralert.data.auth.SessionManager;
+import io.github.laeva95.weatheralert.data.auth.TokenAuthenticator;
+import io.github.laeva95.weatheralert.data.auth.TokenStorage;
+import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
+import io.github.laeva95.weatheralert.data.remote.AuthApi;
+import io.github.laeva95.weatheralert.data.remote.ErrorLogInterceptor;
+import io.github.laeva95.weatheralert.data.remote.MemberApi;
+import io.github.laeva95.weatheralert.data.repository.ApiExecutor;
+import io.github.laeva95.weatheralert.data.repository.AuthRepository;
+
+import java.time.Duration;
+
+import okhttp3.OkHttpClient;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+/**
+ * 앱 전체에서 하나씩만 필요한 객체를 만들어 연결한다 (수동 의존성 주입).
+ * 스프링의 @Configuration + @Bean이 하는 일을 직접 하는 셈이다.
+ */
+public final class AppContainer {
+
+    public final SessionManager session;
+    public final AuthRepository authRepository;
+    public final MemberApi memberApi;
+
+    public AppContainer(@NonNull Context context) {
+        this(BuildConfig.BASE_URL, new KeystoreTokenStorage(context));
+    }
+
+    /** 테스트에서는 가짜 서버 주소와 메모리 저장소를 넣는다. */
+    AppContainer(@NonNull String baseUrl, @NonNull TokenStorage storage) {
+        Gson gson = new Gson();
+        ApiErrorParser errorParser = new ApiErrorParser(gson);
+        ApiExecutor executor = new ApiExecutor(errorParser);
+        session = new SessionManager(storage);
+
+        // 인증 API용: 토큰을 붙이지 않고, 401이어도 재발급하지 않는다.
+        OkHttpClient authClient = new OkHttpClient.Builder()
+                .connectTimeout(Duration.ofSeconds(10))
+                // 예보 조회는 서버가 기상청에 다시 시도하느라 오래 걸릴 수 있다.
+                .readTimeout(Duration.ofSeconds(30))
+                // OkHttp는 연결이 끊기면 요청을 조용히 다시 보낼 수 있다. 재발급이 두 번 가면
+                // 이미 쓴 Refresh Token이 되어 로그인이 풀리고, 가입은 "이미 가입된 이메일"이 되므로 끈다.
+                .retryOnConnectionFailure(false)
+                .addInterceptor(new ErrorLogInterceptor())
+                .build();
+        AuthApi authApi = retrofit(baseUrl, authClient, gson).create(AuthApi.class);
+
+        // 나머지 API용: 토큰을 붙이고, 만료되면 재발급 후 재시도한다.
+        // newBuilder()로 만들면 연결과 스레드를 위 클라이언트와 함께 쓴다.
+        OkHttpClient apiClient = authClient.newBuilder()
+                .retryOnConnectionFailure(true)
+                .addInterceptor(new AuthInterceptor(session))
+                .authenticator(new TokenAuthenticator(session, authApi, errorParser))
+                .build();
+        Retrofit api = retrofit(baseUrl, apiClient, gson);
+
+        authRepository = new AuthRepository(authApi, session, executor);
+        memberApi = api.create(MemberApi.class);
+    }
+
+    private static Retrofit retrofit(String baseUrl, OkHttpClient client, Gson gson) {
+        return new Retrofit.Builder()
+                .baseUrl(baseUrl)
+                .client(client)
+                .addConverterFactory(GsonConverterFactory.create(gson))
+                .build();
+    }
+}
