@@ -14,9 +14,14 @@ import io.github.laeva95.weatheralert.data.auth.TokenStorage;
 import io.github.laeva95.weatheralert.data.error.ApiErrorParser;
 import io.github.laeva95.weatheralert.data.remote.AuthApi;
 import io.github.laeva95.weatheralert.data.remote.ErrorLogInterceptor;
+import io.github.laeva95.weatheralert.data.remote.GsonFactory;
 import io.github.laeva95.weatheralert.data.remote.MemberApi;
+import io.github.laeva95.weatheralert.data.remote.WeatherApi;
 import io.github.laeva95.weatheralert.data.repository.ApiExecutor;
 import io.github.laeva95.weatheralert.data.repository.AuthRepository;
+import io.github.laeva95.weatheralert.data.repository.PreferenceSettingsStorage;
+import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
+import io.github.laeva95.weatheralert.data.repository.WeatherRepository;
 
 import java.time.Duration;
 
@@ -32,15 +37,16 @@ public final class AppContainer {
 
     public final SessionManager session;
     public final AuthRepository authRepository;
+    public final WeatherRepository weatherRepository;
     public final MemberApi memberApi;
 
     public AppContainer(@NonNull Context context) {
-        this(BuildConfig.BASE_URL, new KeystoreTokenStorage(context));
+        this(BuildConfig.BASE_URL, new KeystoreTokenStorage(context), new PreferenceSettingsStorage(context));
     }
 
     /** 테스트에서는 가짜 서버 주소와 메모리 저장소를 넣는다. */
-    AppContainer(@NonNull String baseUrl, @NonNull TokenStorage storage) {
-        Gson gson = new Gson();
+    AppContainer(@NonNull String baseUrl, @NonNull TokenStorage storage, @NonNull SettingsStorage settings) {
+        Gson gson = GsonFactory.create();
         ApiErrorParser errorParser = new ApiErrorParser(gson);
         ApiExecutor executor = new ApiExecutor(errorParser);
         session = new SessionManager(storage);
@@ -67,6 +73,7 @@ public final class AppContainer {
         Retrofit api = retrofit(baseUrl, apiClient, gson);
 
         authRepository = new AuthRepository(authApi, session, executor);
+        weatherRepository = new WeatherRepository(api.create(WeatherApi.class), executor, settings);
         memberApi = api.create(MemberApi.class);
     }
 

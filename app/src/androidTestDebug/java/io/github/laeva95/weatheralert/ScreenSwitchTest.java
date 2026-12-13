@@ -19,6 +19,7 @@ import android.Manifest;
 import android.app.Instrumentation;
 import android.os.Build;
 
+import androidx.annotation.NonNull;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -27,6 +28,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import io.github.laeva95.weatheralert.data.auth.SessionManager;
 import io.github.laeva95.weatheralert.data.auth.SessionTestAccess;
 import io.github.laeva95.weatheralert.data.auth.TokenPair;
+import io.github.laeva95.weatheralert.data.auth.TokenStorage;
+import io.github.laeva95.weatheralert.data.repository.SettingsStorage;
 
 import org.junit.After;
 import org.junit.Before;
@@ -38,6 +41,7 @@ import org.junit.runner.RunWith;
 public class ScreenSwitchTest {
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private AppContainer originalContainer;
     private SessionManager session;
     private ActivityScenario<MainActivity> scenario;
 
@@ -48,9 +52,12 @@ public class ScreenSwitchTest {
             instrumentation.getUiAutomation().grantRuntimePermission(
                     instrumentation.getTargetContext().getPackageName(), Manifest.permission.ACCESS_LOCAL_NETWORK);
         }
-        session = ((WeatherAlertApp) instrumentation.getTargetContext().getApplicationContext())
-                .getContainer().session;
-        session.logout();
+        WeatherAlertApp app = (WeatherAlertApp) instrumentation.getTargetContext().getApplicationContext();
+        originalContainer = app.getContainer();
+        // http가 막힌 주소라 요청이 곧바로 실패한다. 켜져 있는 서버나 기기에 저장된 로그인에 영향을 주지 않는다.
+        AppContainer container = new AppContainer("http://127.0.0.1/", new MemoryTokens(), new MemorySettings());
+        app.setContainer(container);
+        session = container.session;
     }
 
     @After
@@ -58,7 +65,8 @@ public class ScreenSwitchTest {
         if (scenario != null) {
             scenario.close();
         }
-        session.logout();
+        ((WeatherAlertApp) instrumentation.getTargetContext().getApplicationContext())
+                .setContainer(originalContainer);
     }
 
     @Test
@@ -67,7 +75,7 @@ public class ScreenSwitchTest {
         assertLoginScreen();
 
         logIn();
-        assertTab(R.string.placeholder_weather);
+        assertWeatherTab();
 
         session.logout();
         assertLoginScreen();
@@ -78,7 +86,7 @@ public class ScreenSwitchTest {
     public void startsAtWeatherWhenAlreadyLoggedIn() {
         logIn();
         scenario = ActivityScenario.launch(MainActivity.class);
-        assertTab(R.string.placeholder_weather);
+        assertWeatherTab();
     }
 
     @Test
@@ -102,7 +110,7 @@ public class ScreenSwitchTest {
         assertTab(R.string.placeholder_history);
 
         pressBack();
-        assertTab(R.string.placeholder_weather);
+        assertWeatherTab();
     }
 
     @Test
@@ -114,7 +122,7 @@ public class ScreenSwitchTest {
         assertLoginScreen();
 
         logIn();
-        assertTab(R.string.placeholder_weather);
+        assertWeatherTab();
     }
 
     /** 앱이 뒤에 있는 동안 로그인이 풀리고 화면이 다시 만들어지는 경우. 저장된 화면 기록과 로그인 상태가 서로 다르다. */
@@ -130,7 +138,7 @@ public class ScreenSwitchTest {
 
         assertLoginScreen();
         logIn();
-        assertTab(R.string.placeholder_weather);
+        assertWeatherTab();
     }
 
     @Test
@@ -170,10 +178,51 @@ public class ScreenSwitchTest {
         onView(withId(R.id.bottomNav)).check(matches(not(isDisplayed())));
     }
 
+    /** 서버에 연결할 수 없으므로 날씨 탭에는 오류와 "다시 시도"가 보인다. */
+    private void assertWeatherTab() {
+        assertTab(R.string.error_network);
+        onView(withId(R.id.region)).check(matches(isDisplayed()));
+    }
+
     private void assertTab(int message) {
         instrumentation.waitForIdleSync();
         onView(withText(message)).check(matches(isDisplayed()));
         onView(withId(R.id.bottomNav)).check(matches(isDisplayed()));
         onView(withId(R.id.login)).check(doesNotExist());
+    }
+
+    private static final class MemoryTokens implements TokenStorage {
+
+        private volatile TokenPair saved;
+
+        @Override
+        public TokenPair load() {
+            return saved;
+        }
+
+        @Override
+        public void save(@NonNull TokenPair tokens) {
+            saved = tokens;
+        }
+
+        @Override
+        public void clear() {
+            saved = null;
+        }
+    }
+
+    private static final class MemorySettings implements SettingsStorage {
+
+        private Long regionId;
+
+        @Override
+        public Long getRegionId() {
+            return regionId;
+        }
+
+        @Override
+        public void setRegionId(long regionId) {
+            this.regionId = regionId;
+        }
     }
 }

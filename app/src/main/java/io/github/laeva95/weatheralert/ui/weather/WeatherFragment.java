@@ -1,0 +1,122 @@
+package io.github.laeva95.weatheralert.ui.weather;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.viewpager2.widget.ViewPager2;
+
+import io.github.laeva95.weatheralert.R;
+import io.github.laeva95.weatheralert.data.Resource;
+import io.github.laeva95.weatheralert.data.remote.dto.RegionResponse;
+import io.github.laeva95.weatheralert.databinding.FragmentWeatherBinding;
+import io.github.laeva95.weatheralert.ui.LoadState;
+import io.github.laeva95.weatheralert.ui.ViewModels;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
+/** 날씨 탭: 위에서 지역을 고르고, 좌우로 밀거나 화살표를 눌러 날짜를 바꾼다. */
+public class WeatherFragment extends Fragment {
+
+    private FragmentWeatherBinding binding;
+    private WeatherViewModel viewModel;
+
+    /** 하루치 화면들도 같은 ViewModel을 쓰도록 만드는 방법을 한 곳에 둔다. */
+    static WeatherViewModel viewModelOf(@NonNull Fragment weatherFragment) {
+        return ViewModels.get(weatherFragment, weatherFragment.requireContext(), WeatherViewModel.class,
+                app -> new WeatherViewModel(app.weatherRepository, Clock.system(ZoneId.of("Asia/Seoul"))));
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentWeatherBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        viewModel = viewModelOf(this);
+        setUpRegion();
+        setUpDates();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        viewModel.refreshIfStale();
+    }
+
+    private void setUpRegion() {
+        viewModel.getRegions().observe(getViewLifecycleOwner(), regions -> {
+            binding.region.setSimpleItems(regions.stream().map(r -> r.fullName).toArray(String[]::new));
+            binding.region.setOnItemClickListener((parent, v, position, id) ->
+                    viewModel.selectRegion(regions.get(position)));
+        });
+        viewModel.getSelectedRegion().observe(getViewLifecycleOwner(), (RegionResponse region) ->
+                binding.region.setText(region.fullName, false)); // false: 글자로 목록을 거르지 않는다
+    }
+
+    private void setUpDates() {
+        DatesAdapter adapter = new DatesAdapter(this);
+        binding.pager.setAdapter(adapter);
+        LoadState loadState = new LoadState(binding.state, binding.pager, viewModel::retry);
+
+        viewModel.getDates().observe(getViewLifecycleOwner(), result -> {
+            loadState.show(result);
+            boolean loaded = result.status == Resource.Status.SUCCESS;
+            binding.dateBar.setVisibility(loaded && !result.data.isEmpty() ? View.VISIBLE : View.INVISIBLE);
+            if (loaded) {
+                adapter.submit(result.data);
+                showDate(viewModel.getSelectedDate().getValue(), result.data, false);
+            }
+        });
+        viewModel.getSelectedDate().observe(getViewLifecycleOwner(), date -> {
+            Resource<List<LocalDate>> dates = viewModel.getDates().getValue();
+            if (dates != null && dates.status == Resource.Status.SUCCESS) {
+                showDate(date, dates.data, true);
+            }
+        });
+
+        // 손으로 밀어 넘긴 경우. 여기서 날짜를 바꾸면 위의 observe가 제목과 화살표를 고친다.
+        binding.pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                viewModel.selectDate(adapter.getDate(position));
+            }
+        });
+        binding.previousDate.setOnClickListener(v -> viewModel.moveDate(-1));
+        binding.nextDate.setOnClickListener(v -> viewModel.moveDate(1));
+    }
+
+    private void showDate(@Nullable LocalDate date, List<LocalDate> dates, boolean animate) {
+        // List.of()는 null을 찾으면 예외를 던지므로 먼저 확인한다
+        int index = date == null ? -1 : dates.indexOf(date);
+        if (index < 0) {
+            return;
+        }
+        if (binding.pager.getCurrentItem() != index) {
+            binding.pager.setCurrentItem(index, animate);
+        }
+        int relative = WeatherText.relativeDay(date, viewModel.now().toLocalDate());
+        binding.date.setText(relative == 0
+                ? WeatherText.date(date)
+                : getString(R.string.date_with_relative, getString(relative), WeatherText.date(date)));
+        binding.previousDate.setEnabled(index > 0);
+        binding.nextDate.setEnabled(index < dates.size() - 1);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+}

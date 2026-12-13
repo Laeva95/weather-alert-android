@@ -29,13 +29,9 @@
         app:startDestination="@id/weatherFragment">
         <fragment
             android:id="@+id/weatherFragment"
-            android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"
-            android:label="@string/title_weather">
-            <argument
-                android:name="message"
-                android:defaultValue="@string/placeholder_weather"
-                app:argType="reference" />
-        </fragment>
+            android:name="io.github.laeva95.weatheralert.ui.weather.WeatherFragment"
+            android:label="@string/title_weather"
+            tools:layout="@layout/fragment_weather" />
         <fragment
             android:id="@+id/subscriptionsFragment"
             android:name="io.github.laeva95.weatheralert.ui.PlaceholderFragment"

@@ -31,8 +31,38 @@
     <string name="input_password_mismatch">비밀번호가 일치하지 않습니다.</string>
     <string name="input_nickname_length">닉네임은 2~20자로 입력해 주세요.</string>
 
-    <!-- 4~6단계에서 실제 화면으로 바뀐다 -->
-    <string name="placeholder_weather">날씨 화면은 4단계에서 만듭니다.</string>
+    <!-- 공통 -->
+    <string name="action_retry">다시 시도</string>
+
+    <!-- 날씨 -->
+    <string name="label_region">지역</string>
+    <string name="action_previous_date">이전 날짜</string>
+    <string name="action_next_date">다음 날짜</string>
+    <string name="day_today">오늘</string>
+    <string name="day_tomorrow">내일</string>
+    <string name="day_after_tomorrow">모레</string>
+    <string name="date_with_relative">%1$s · %2$s</string>
+    <string name="weather_max_min">최고 %1$s / 최저 %2$s</string>
+    <string name="weather_max_rain_probability">강수확률 최대 %1$s</string>
+    <string name="weather_base_time">기상청 %1$d월 %2$d일 %3$d시 발표</string>
+    <string name="action_show_past">지난 시간 보기 (어젯밤 예보)</string>
+    <string name="hour_now">지금</string>
+    <string name="hour_of_day">%1$d시</string>
+    <string name="hour_detail">강수 %1$s · 습도 %2$s · 바람 %3$s</string>
+    <string name="wind_speed">%1$.1fm/s</string>
+    <string name="weather_clear">맑음</string>
+    <string name="weather_mostly_cloudy">구름많음</string>
+    <string name="weather_cloudy">흐림</string>
+    <string name="weather_rain">비</string>
+    <string name="weather_rain_snow">비/눈</string>
+    <string name="weather_snow">눈</string>
+    <string name="weather_shower">소나기</string>
+    <string name="weather_drizzle">빗방울</string>
+    <string name="weather_drizzle_snow">빗방울눈날림</string>
+    <string name="weather_snow_flurry">눈날림</string>
+    <string name="weather_unknown">정보 없음</string>
+
+    <!-- 5~6단계에서 실제 화면으로 바뀐다 -->
     <string name="placeholder_subscriptions">내 알림 화면은 5단계에서 만듭니다.</string>
     <string name="placeholder_history">발송 이력 화면은 6단계에서 만듭니다.</string>
 </resources>

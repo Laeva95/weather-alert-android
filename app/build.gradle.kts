@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.lifecycle.viewmodel) // 화면이 회전해도 상태 유지
     implementation(libs.navigation.fragment) // 화면 이동
     implementation(libs.navigation.ui) // 하단 탭, 상단바를 화면 이동과 연결
+    implementation(libs.recyclerview) // 긴 목록
+    implementation(libs.viewpager2) // 좌우로 밀어 날짜 이동
     implementation(libs.retrofit) // 인터페이스 선언만으로 API 호출
     implementation(libs.retrofit.converter.gson) // JSON ↔ 자바 객체
     implementation(libs.okhttp) // Interceptor, Authenticator를 직접 사용

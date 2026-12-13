@@ -43,7 +43,7 @@ public class AuthViewModelTest {
     public void setUp() throws IOException {
         webServer.setDispatcher(server);
         webServer.start();
-        app = new AppContainer(webServer.url("/").toString(), new MemoryTokenStorage());
+        app = new AppContainer(webServer.url("/").toString(), new MemoryTokenStorage(), new MemorySettingsStorage());
         login = new LoginViewModel(app.authRepository);
         signup = new SignupViewModel(app.authRepository);
     }

@@ -8,4 +8,4 @@
     android:padding="24dp"
     android:textAppearance="?attr/textAppearanceBodyLarge"
     android:textColor="?attr/colorOnSurfaceVariant"
-    tools:text="@string/placeholder_weather" />
+    tools:text="@string/placeholder_history" />
