@@ -8,10 +8,10 @@
 - **모든 설명은 한국어로** 한다. 코드 주석과 화면 문구도 한국어로 쓴다.
 - **단계 단위로 작업한다.** `docs/PLAN.md`의 현재 단계만 진행하고, 다음 단계는 사용자가 요청할 때 시작한다.
 - 단계를 시작할 때 무엇을 어떤 파일에 만들지 짧게 보여 준 뒤 구현한다.
-- 단계가 끝나면 다음 세 가지를 알려 준다.
+- 단계가 끝나면 다음 두 가지를 알려 준다.
   1. **요약**: 무엇을 만들었고, 왜 그렇게 설계했는지, 새로 나온 개념
   2. **확인 방법**: 사용자가 직접 실행하고 눌러 볼 순서와 기대 결과
-  3. **Notion에 붙여넣을 정리**: 마크다운 코드 블록 하나로
+- Notion에 붙여넣을 정리는 단계마다 주지 않는다. **7단계가 끝날 때 앱 개발 전체를 한 번에** 마크다운 코드 블록 하나로 준다.
 - 끝내기 전에 `.\gradlew.bat testDebugUnitTest assembleDebug`를 통과시키고, `docs/PLAN.md`의 진행 상황을 고친다.
 - **커밋은 하되 push는 하지 않는다.** push는 사용자가 직접 한다.
 - 커밋 메시지는 한국어, `feat: ...`, `fix: ...`, `test: ...`, `docs: ...`, `chore: ...` 형식.
@@ -67,6 +67,8 @@ io.github.laeva95.weatheralert
 6. 로그인 전후의 화면 전환은 `MainActivity`만 한다. 각 화면은 로그인/로그아웃 뒤의 이동을 처리하지 않는다.
 7. ViewModel은 `ViewModels.get(...)`으로 만든다. 화면 id와 하단 탭 메뉴 id는 같아야 한다 (`nav_graph.xml`, `bottom_nav.xml`).
 8. 색은 직접 쓰지 않고 테마의 역할(`?attr/colorPrimary` 등)로 쓴다. 문구는 `strings.xml`에 둔다.
+9. 서버에서 불러오는 화면은 `view_load_state.xml`과 `LoadState`로 로딩/오류/다시 시도를 똑같이 보여 준다.
+10. 조건(지역 등)을 바꿔 다시 불러오는 ViewModel은 늦게 도착한 이전 응답을 버린다 (`WeatherViewModel`의 `loadId`).
 
 ## 5. 인증 규칙
 
@@ -93,3 +95,5 @@ io.github.laeva95.weatheralert
 | 실제 서버 연결 | 기기 테스트 명령 뒤에 `"-Pandroid.testInstrumentationRunnerArguments.liveServer=true"` | 에뮬레이터 + PC 서버(8080). **서버 DB에 테스트 회원이 생긴다** |
 
 - 인증 흐름을 바꾸면 `AuthFlowTest`(동시 재발급, 로그아웃 경합 등)에 경우를 추가한다.
+- 화면 기기 테스트(`ScreenSwitchTest`)는 서버에 닿지 않는 `AppContainer`로 바꿔 끼워 실행한다. 켜 둔 서버와 저장된 로그인에 영향을 주지 않기 위해서다.
+- 에뮬레이터가 여러 개 켜져 있으면 `ANDROID_SERIAL` 환경 변수로 대상을 정한다. 정하지 않으면 모든 기기에서 실행된다.
