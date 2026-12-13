@@ -61,7 +61,9 @@ io.github.laeva95.weatheralert
 
 1. 방향은 **Fragment → ViewModel → Repository → Retrofit API** 한 방향이다. Fragment가 API를 직접 부르지 않는다.
 2. ViewModel은 `View`, `Fragment`, `Activity`를 참조하지 않는다. 화면 상태는 LiveData로 내보낸다.
-3. 성공/실패/로딩은 공통 결과 타입으로 전달한다.
+3. 성공/실패/로딩은 공통 결과 타입 `Resource<T>`로 전달한다. Retrofit 호출은 `ApiExecutor`를 거친다.
+4. 앱에 하나만 필요한 객체(API, Repository 등)는 `AppContainer`에서 만들어 연결한다. 별도 DI 라이브러리는 쓰지 않는다.
+5. 로그인 상태는 `SessionManager`의 LiveData(`SessionState`) 하나로 판단한다. 토큰도 여기서만 바꾼다.
 
 ## 5. 인증 규칙
 
@@ -78,3 +80,13 @@ io.github.laeva95.weatheralert
 - `INVALID_INPUT`의 `errors`는 해당 입력칸 아래에 표시한다.
 - 429는 `Retry-After` 헤더의 초를 안내한다.
 - 오류 로그에는 응답의 `X-Request-Id`를 남긴다.
+
+## 7. 테스트
+
+| 종류 | 명령 | 필요한 것 |
+|---|---|---|
+| 단위 테스트 | `.\gradlew.bat testDebugUnitTest` | 없음 (가짜 서버 사용) |
+| 기기 테스트 | `.\gradlew.bat connectedDebugAndroidTest` | 에뮬레이터 |
+| 실제 서버 연결 | 기기 테스트 명령 뒤에 `"-Pandroid.testInstrumentationRunnerArguments.liveServer=true"` | 에뮬레이터 + PC 서버(8080). **서버 DB에 테스트 회원이 생긴다** |
+
+- 인증 흐름을 바꾸면 `AuthFlowTest`(동시 재발급, 로그아웃 경합 등)에 경우를 추가한다.
